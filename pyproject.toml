@@ -18,6 +18,7 @@ dev = ["pytest>=8.0"]
 rflv-bench = "rflvuls.bench:main"
 rflv-train = "rflvuls.train:main"
 rflv-gate = "rflvuls.gate:main"
+rflv-step2 = "rflvuls.step2:main"
 
 [build-system]
 requires = ["hatchling"]

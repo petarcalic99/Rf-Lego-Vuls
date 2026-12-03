@@ -86,3 +86,79 @@ def make_frames(n: int, seed: int, seq_len: int = SEQ_LEN) -> Frames:
         target_snr_db=np.asarray(ts, dtype=np.float64),
         target_width=np.asarray(tw, dtype=np.int64),
     )
+
+
+# --------------------------------------------------------------------------- #
+# Step 2 probe frames (H1) and empty frames (H2)
+# --------------------------------------------------------------------------- #
+PROBE_POS_RANGE = (32, 96)  # centre bins; keeps a 60-bin probe inside the frame
+CONTROL_WIDTH = 25  # Hann width inside the 20-29-bin training range
+
+
+def window_energy(width: int) -> float:
+    """Sum of squares of a Hann window of this width."""
+    return float(np.sum(np.hanning(width) ** 2))
+
+
+def probe_amplitude(snr_db: float, width: int, energy_matched: bool) -> float:
+    """Peak amplitude for a probe, using the training generator's SNR convention.
+
+    Peak-matched: same peak height as the training generator gives at `snr_db`.
+    Energy-matched: same total energy as a CONTROL_WIDTH Hann peak at `snr_db`.
+    """
+    amp = np.sqrt(NOISE_POWER * 10 ** (snr_db / 10))
+    if energy_matched:
+        amp *= np.sqrt(window_energy(CONTROL_WIDTH) / window_energy(width))
+    return float(amp)
+
+
+def make_probe_frames(
+    n: int,
+    seed: int,
+    width: int,
+    snr_db: float,
+    energy_matched: bool = False,
+    seq_len: int = SEQ_LEN,
+) -> Frames:
+    """Frames with one Hann probe target of the given width and SNR in noise.
+
+    The same `seed` gives the same noise and probe positions for every width and
+    SNR, so cells differ only in the probe (paired comparison).
+    """
+    rs = np.random.RandomState(seed)
+    noise = rs.normal(scale=np.sqrt(NOISE_POWER / 2), size=(n, seq_len))
+    pos = rs.randint(*PROBE_POS_RANGE, size=n)
+    window = np.hanning(width)
+    amp = probe_amplitude(snr_db, width, energy_matched)
+    x = noise.copy()
+    offsets = np.arange(width) - width // 2
+    for i in range(n):
+        idx = pos[i] + offsets
+        ok = (idx >= 0) & (idx < seq_len)
+        x[i, idx[ok]] += amp * window[ok]
+    x = _minmax(x)
+    labels = np.zeros((n, seq_len), dtype=np.float32)
+    labels[np.arange(n), pos] = 1.0
+    return Frames(
+        x=x, labels=labels,
+        target_frame=np.arange(n, dtype=np.int64), target_pos=pos.astype(np.int64),
+        target_snr_db=np.full(n, float(snr_db)), target_width=np.full(n, width, dtype=np.int64),
+    )
+
+
+def make_empty_frames(n: int, seed: int, seq_len: int = SEQ_LEN) -> Frames:
+    """Noise-only frames, min-max scaled exactly like training frames."""
+    rs = np.random.RandomState(seed)
+    x = _minmax(rs.normal(scale=np.sqrt(NOISE_POWER / 2), size=(n, seq_len)))
+    empty = np.empty(0, dtype=np.int64)
+    return Frames(
+        x=x, labels=np.zeros((n, seq_len), dtype=np.float32),
+        target_frame=empty, target_pos=empty,
+        target_snr_db=np.empty(0), target_width=empty,
+    )
+
+
+def _minmax(x: np.ndarray) -> np.ndarray:
+    lo = x.min(axis=1, keepdims=True)
+    span = x.max(axis=1, keepdims=True) - lo
+    return np.where(span > 0, (x - lo) / np.where(span > 0, span, 1.0), 0.0).astype(np.float32)

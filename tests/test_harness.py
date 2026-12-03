@@ -58,3 +58,25 @@ def test_calibration_meets_target_far():
     s = cfar_scores(fr.x, "ca", 15, 8)
     thr = calibrate(s, fr, 1e-3, tol=3)
     assert evaluate(s, fr, thr, tol=3).false_alarm_rate <= 1e-3
+
+
+def test_probe_frames_place_one_scaled_peak():
+    from rflvuls.data import make_probe_frames, probe_amplitude, window_energy
+
+    fr = make_probe_frames(50, seed=4, width=9, snr_db=30.0)
+    assert fr.x.min() == 0.0 and np.allclose(fr.x.max(axis=1), 1.0)
+    assert np.all(np.abs(np.argmax(fr.x, axis=1) - fr.target_pos) <= 2)
+    assert fr.target_pos.size == 50 and np.all((fr.target_pos >= 32) & (fr.target_pos < 96))
+    # Same seed -> same noise and positions for every width (paired cells).
+    other = make_probe_frames(50, seed=4, width=60, snr_db=0.0)
+    assert np.array_equal(other.target_pos, fr.target_pos)
+    # Energy matching: narrow probe gets a taller peak with equal energy.
+    a3, a25 = probe_amplitude(10, 3, True), probe_amplitude(10, 25, True)
+    assert np.isclose(a3**2 * window_energy(3), a25**2 * window_energy(25))
+
+
+def test_empty_frames_have_no_targets():
+    from rflvuls.data import make_empty_frames
+
+    fr = make_empty_frames(20, seed=5)
+    assert fr.target_pos.size == 0 and np.allclose(fr.x.max(axis=1), 1.0)

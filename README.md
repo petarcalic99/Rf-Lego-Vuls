@@ -46,6 +46,14 @@ Run each step separately; do not paste them as one block.
    uv run rflv-gate
    ```
 
+4. Run Step 2, the peak-width (H1) and empty-frame (H2) tests, on the trained seeds. It needs no training and takes about 15 minutes on an M4 GPU:
+
+   ```bash
+   caffeinate -i uv run rflv-step2
+   ```
+
+   It prints both tests per tolerance and writes `runs/step2_tol3.json` and `runs/step2_tol12.json`.
+
 - `--device auto` (default) uses the Apple GPU (MPS) when available. Use `--device cpu` if `rflv-bench` shows CPU is faster or the MPS outputs differ from CPU.
 - `--epochs 2` gives a quick smoke run.
 - Each model lands in `runs/seed<N>/` with `best.pt` and `run.json`. The gate writes `runs/gate_tol<N>.json`.
