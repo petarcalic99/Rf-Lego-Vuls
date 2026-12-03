@@ -25,12 +25,26 @@ uv run pytest -q            # harness checks, about 10 s
 
 ## Run
 
-```bash
-uv run rflv-bench                       # 1. speed per device, and GPU-vs-CPU agreement
-uv run rflv-train --seed 0              # 2. one model; pick the faster device from step 1
-for s in 1 2 3 4; do uv run rflv-train --seed $s; done
-uv run rflv-gate                        # 3. reproduction gate on all trained seeds
-```
+Run each step separately; do not paste them as one block.
+
+1. Measure speed per device and check that the GPU agrees with the CPU (about one minute):
+
+   ```bash
+   uv run rflv-bench
+   ```
+
+2. Train five models on the faster device from step 1 (`mps` or `cpu`). `caffeinate -i` keeps the Mac awake:
+
+   ```bash
+   caffeinate -i uv run rflv-train --seed 0 --device mps
+   for s in 1 2 3 4; do caffeinate -i uv run rflv-train --seed $s --device mps; done
+   ```
+
+3. Run the reproduction gate on all trained seeds:
+
+   ```bash
+   uv run rflv-gate
+   ```
 
 - `--device auto` (default) uses the Apple GPU (MPS) when available. Use `--device cpu` if `rflv-bench` shows CPU is faster or the MPS outputs differ from CPU.
 - `--epochs 2` gives a quick smoke run.
