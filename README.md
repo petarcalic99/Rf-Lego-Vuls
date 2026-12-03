@@ -52,7 +52,7 @@ Run each step separately; do not paste them as one block.
    caffeinate -i uv run rflv-step2
    ```
 
-   It prints both tests per tolerance and writes `runs/step2_tol3.json` and `runs/step2_tol12.json`.
+   It prints both tests per tolerance and writes `runs/step2_tol3.json` and `runs/step2_tol12.json`. The committed results are in `results/step2/`; `uv run rflv-step2-report` prints the verdict tables (SNR losses, extra detections, empty-frame ratios with 95% intervals) from them.
 
 - `--device auto` (default) uses the Apple GPU (MPS) when available. Use `--device cpu` if `rflv-bench` shows CPU is faster or the MPS outputs differ from CPU.
 - `--epochs 2` gives a quick smoke run.
