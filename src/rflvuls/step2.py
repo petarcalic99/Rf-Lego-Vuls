@@ -197,6 +197,21 @@ def print_report(out: dict) -> None:
             spread.append(None if any(x is None for x in xs) else float(np.max(xs) - np.min(xs)))
         print(f"{'RF-LEGO seed range':18s} " + " ".join(_fmt(v) for v in spread))
 
+    # Extra detections on single-target frames: a split object or a mislocated
+    # detection shows up here, since every detection beyond ±tol of the probe
+    # centre counts as a false alarm.
+    snrs = out["snr_db"]
+    k = min(range(len(snrs)), key=lambda i: abs(snrs[i] - 20))
+    print(f"\nH1 (peak-matched) at {snrs[k]:g} dB: false alarms per frame, i.e. detections more than "
+          f"±{tol} bins from the single target (calibrated level about {out['far'] * 128:.2f})")
+    widths = [str(w) for w in out["widths"]]
+    print(f"{'method':18s} " + " ".join(f"{'w' + w:>7s}" for w in widths))
+    for n in [n for n in names if not n.startswith("RF-LEGO")]:
+        c = out["h1_curves"][n]["peak"]
+        print(f"{n:18s} " + " ".join(f"{c[w]['far'][k] * 128:7.3f}" for w in widths))
+    vals = [float(np.mean([out["h1_curves"][n]["peak"][w]["far"][k] for n in lego])) * 128 for w in widths]
+    print(f"{'RF-LEGO mean':18s} " + " ".join(f"{v:7.3f}" for v in vals))
+
 
 if __name__ == "__main__":
     main()
