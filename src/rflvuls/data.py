@@ -1,0 +1,88 @@
+"""Seeded copy of the paper's detector training data, with per-target metadata.
+
+`make_frames` draws random numbers in exactly the same order as upstream
+`rflego.data.generator.generate_sequence` (paper Section 4), so for the same
+seed it returns identical frames (checked in tests/test_data.py). Upstream uses
+the global `np.random` state; here each call owns a `RandomState`, and we also
+record each target's position, SNR and window width.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from rflvuls import SEQ_LEN
+
+# Paper Section 4 / upstream DetectorDataGenerator defaults.
+NUM_TARGETS_RANGE = (1, 6)  # randint upper bound is exclusive: 1-5 targets
+SNR_DB_RANGE = (5.0, 40.0)
+WINDOW_SIZE_RANGE = (20, 30)  # 20-29 bins
+NOISE_POWER = 1.0  # upstream draws noise with variance NOISE_POWER / 2
+
+
+@dataclass
+class Frames:
+    """A batch of min-max-normalized frames and their ground truth."""
+
+    x: np.ndarray  # (n, L) float32, what every detector receives
+    labels: np.ndarray  # (n, L) float32, 1 at each target's centre bin
+    target_frame: np.ndarray  # (T,) frame index of each target
+    target_pos: np.ndarray  # (T,) centre bin of each target
+    target_snr_db: np.ndarray  # (T,) labelled peak SNR before normalization
+    target_width: np.ndarray  # (T,) window length in bins
+
+    def __len__(self) -> int:
+        return self.x.shape[0]
+
+
+def _one_frame(rs: np.random.RandomState, seq_len: int) -> tuple[np.ndarray, np.ndarray, list]:
+    """Mirror of upstream `generate_sequence`, same draw order, plus metadata."""
+    sequence = rs.normal(scale=np.sqrt(NOISE_POWER / 2), size=seq_len)
+    labels = np.zeros(seq_len, dtype=np.float32)
+
+    num_targets = rs.randint(*NUM_TARGETS_RANGE)
+    peak_indices = rs.choice(seq_len, size=num_targets, replace=False)
+    labels[peak_indices] = 1.0
+
+    meta = []
+    for idx in peak_indices:
+        win_size = rs.randint(*WINDOW_SIZE_RANGE)
+        win_type = rs.choice(["hann", "hamming"])
+        snr_db = rs.uniform(*SNR_DB_RANGE)
+        amp = np.sqrt(NOISE_POWER * 10 ** (snr_db / 10))
+        window = np.hanning(win_size) if win_type == "hann" else np.hamming(win_size)
+        start = idx - win_size // 2
+        for i, w in enumerate(window):
+            j = start + i
+            if 0 <= j < seq_len:
+                sequence[j] += amp * w
+        meta.append((int(idx), float(snr_db), int(win_size)))
+
+    span = sequence.max() - sequence.min()
+    sequence = (sequence - sequence.min()) / span if span > 0 else np.zeros_like(sequence)
+    return sequence.astype(np.float32), labels, meta
+
+
+def make_frames(n: int, seed: int, seq_len: int = SEQ_LEN) -> Frames:
+    """Generate `n` paper-distribution frames from one seed."""
+    rs = np.random.RandomState(seed)
+    x = np.empty((n, seq_len), dtype=np.float32)
+    labels = np.empty((n, seq_len), dtype=np.float32)
+    tf, tp, ts, tw = [], [], [], []
+    for i in range(n):
+        x[i], labels[i], meta = _one_frame(rs, seq_len)
+        for pos, snr, width in meta:
+            tf.append(i)
+            tp.append(pos)
+            ts.append(snr)
+            tw.append(width)
+    return Frames(
+        x=x,
+        labels=labels,
+        target_frame=np.asarray(tf, dtype=np.int64),
+        target_pos=np.asarray(tp, dtype=np.int64),
+        target_snr_db=np.asarray(ts, dtype=np.float64),
+        target_width=np.asarray(tw, dtype=np.int64),
+    )
