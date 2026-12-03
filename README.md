@@ -20,7 +20,7 @@ git clone https://github.com/petarcalic99/Rf-Lego-Vuls.git
 cd Rf-Lego-Vuls
 git checkout claude/focused-keller-d6dmcm
 uv sync --extra dev
-uv run pytest -q            # harness checks, about 10 s
+uv run pytest -q
 ```
 
 ## Run
