@@ -195,3 +195,108 @@ def robust_scale(x: np.ndarray) -> np.ndarray:
     med = np.median(x, axis=1, keepdims=True)
     sigma = 1.4826 * np.median(np.abs(x - med), axis=1, keepdims=True)
     return ((x - med) / np.where(sigma > 0, sigma, 1.0)).astype(np.float32)
+
+
+# --------------------------------------------------------------------------- #
+# Step 4 check 1: one strong spike next to a real target
+# --------------------------------------------------------------------------- #
+SPIKE_TARGET_WIDTH = CONTROL_WIDTH  # the real target: a 25-bin Hann hill
+# Far: 44-51 bins. Every CFAR window ends 31 bins out (guard 15 + train <= 16), and the
+# control hill's nonzero bins reach 11 bins towards the target, so 44 keeps it outside.
+FAR_DIST_RANGE = (44, 52)
+NEAR_DIST_RANGE = (16, 32)  # 16-31 bins: inside CFAR's training cells, outside its guard
+SPIKE_EDGE = SPIKE_TARGET_WIDTH // 2  # every spike or control hill stays fully inside the frame
+SPIKE_KINDS = {
+    "delta": np.ones(1),  # 1-bin spike
+    "narrow3": np.hanning(5)[1:4],  # 3 nonzero bins (np.hanning(3) is already 1 bin)
+    "hill25": np.hanning(SPIKE_TARGET_WIDTH),  # control: a wide hill like a real target
+}
+
+
+@dataclass
+class SpikeFrames:
+    """Step 4 frames: one target per frame, plus a spike (or none) at `spike_pos`."""
+
+    frames: Frames
+    spike_pos: np.ndarray  # (n,) centre bin of the spike for this placement
+    side: np.ndarray  # (n,) +1 if the spike lies to the right of the target, else -1
+    dist: np.ndarray  # (n,) |spike_pos - target centre|
+
+
+def spike_layout(n: int, seed: int, seq_len: int = SEQ_LEN) -> dict[str, np.ndarray]:
+    """Noise, target centres, spike side and both spike distances for a seed.
+
+    Draw order is fixed, so every Step 4 cell built from the same seed shares the
+    noise, the target centre, the side and the far and near distances.
+    Target centres are 32-95, as in Step 2. The side is random when a far spike
+    fits on both sides, otherwise it is the side that fits; the near spike lies
+    between the target and the far spike, so it always fits too.
+    """
+    rs = np.random.RandomState(seed)
+    noise = rs.normal(scale=np.sqrt(NOISE_POWER / 2), size=(n, seq_len))
+    target = rs.randint(*PROBE_POS_RANGE, size=n)
+    far = rs.randint(*FAR_DIST_RANGE, size=n)
+    near = rs.randint(*NEAR_DIST_RANGE, size=n)
+    coin = rs.rand(n) < 0.5
+    hi = seq_len - 1 - SPIKE_EDGE
+    right_ok = target + far <= hi
+    left_ok = target - far >= SPIKE_EDGE
+    if not np.all(right_ok | left_ok):
+        raise ValueError("far spike does not fit on either side; check the distance ranges")
+    side = np.where(right_ok & left_ok, np.where(coin, 1, -1), np.where(right_ok, 1, -1))
+    return {"noise": noise, "target": target, "side": side, "far": far, "near": near}
+
+
+def _add_window(x: np.ndarray, centre: np.ndarray, window: np.ndarray, amp) -> None:
+    offsets = np.arange(window.size) - window.size // 2
+    idx = centre[:, None] + offsets[None, :]
+    ok = (idx >= 0) & (idx < x.shape[1])
+    rows = np.broadcast_to(np.arange(x.shape[0])[:, None], idx.shape)
+    vals = np.broadcast_to(np.asarray(amp, dtype=np.float64)[..., None] * window, idx.shape)
+    np.add.at(x, (rows[ok], idx[ok]), vals[ok])
+
+
+def make_spike_frames(
+    n: int,
+    seed: int,
+    target_snr_db: float,
+    spike_snr_db: float | None,
+    kind: str = "delta",
+    placement: str = "far",
+    sign: int = 1,
+    seq_len: int = SEQ_LEN,
+) -> SpikeFrames:
+    """Frames with one 25-bin Hann target and one spike, added in the raw frame.
+
+    `spike_snr_db=None` gives the paired no-spike baseline (`spike_pos` then marks
+    where the spike would sit). Amplitudes follow the training generator:
+    peak = sqrt(10^(snr/10)) noise sigmas of unit power. `sign=-1` makes the
+    spike negative. `frames.x` is min-max scaled (what CFAR and min-max models
+    receive); `frames.raw` is the unscaled frame for robust-scaled models.
+    """
+    if kind not in SPIKE_KINDS:
+        raise ValueError(f"unknown spike kind {kind!r}; expected one of {tuple(SPIKE_KINDS)}")
+    if placement not in ("far", "near"):
+        raise ValueError("placement must be 'far' or 'near'")
+    if sign not in (1, -1):
+        raise ValueError("sign must be +1 or -1")
+    lay = spike_layout(n, seed, seq_len)
+    x = lay["noise"].copy()
+    target = lay["target"]
+    t_amp = probe_amplitude(target_snr_db, SPIKE_TARGET_WIDTH, energy_matched=False)
+    _add_window(x, target, np.hanning(SPIKE_TARGET_WIDTH), np.full(n, t_amp))
+    dist = lay[placement]
+    spike_pos = target + lay["side"] * dist
+    if spike_snr_db is not None:
+        amp = sign * np.sqrt(NOISE_POWER * 10 ** (spike_snr_db / 10))
+        _add_window(x, spike_pos, SPIKE_KINDS[kind], np.full(n, amp))
+    labels = np.zeros((n, seq_len), dtype=np.float32)
+    labels[np.arange(n), target] = 1.0
+    frames = Frames(
+        x=_minmax(x), labels=labels,
+        target_frame=np.arange(n, dtype=np.int64), target_pos=target.astype(np.int64),
+        target_snr_db=np.full(n, float(target_snr_db)),
+        target_width=np.full(n, SPIKE_TARGET_WIDTH, dtype=np.int64), raw=x,
+    )
+    return SpikeFrames(frames=frames, spike_pos=spike_pos.astype(np.int64),
+                       side=lay["side"].astype(np.int64), dist=dist.astype(np.int64))
