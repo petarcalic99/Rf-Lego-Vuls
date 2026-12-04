@@ -70,6 +70,25 @@ Run each step separately; do not paste them as one block.
 - Each model lands in `runs/seed<N>/` with `best.pt` and `run.json`. The gate writes `runs/gate_tol<N>.json`.
 - The gate reports two match tolerances, `±3` and `±12` bins, by default (`--tol`); the choice changes detection rates a lot (CA-CFAR: 0.41 versus 0.79 on the paper's data).
 
+## Step 4, check 2: empty-scene stability
+
+This check asks how weak a benign disturbance on a noise-only frame can be and still make a detector report a target. The test set is 2,000 noise-only frames (seed 7000), reused for every shape. The disturbances are Hann hills 9, 25 and 40 bins wide, a step edge, a linear ramp, a 1-3-cycle ripple and a broad Gaussian hump (σ 25). Each is added to the raw frame before scaling. Thresholds are frozen as in Steps 1-2. Per frame, the search finds the lowest peak SNR that gives a detection: a 2 dB grid from -10 to 60 dB, refined to 0.25 dB. It uses two criteria. "local" means a detection within `±tol` of the disturbance's peak, or of the edge for the step. "any" means a detection anywhere on a frame that is clean beforehand. A frame that already fires without the disturbance has margin 0. Runtime is about 20 minutes on an M4 GPU:
+
+```bash
+caffeinate -i uv run rflv-step4-empty --models runs
+```
+
+The results are in `results/step4/empty/`: JSON per tolerance, `report.txt`, and per-frame thresholds in `empty_thresholds.npz`. Headline numbers at `±3`, with seed ranges:
+
+- **Margin 0 ("any"):** paper 34-45%, `widths` 31-40%, `noise` 2.6-3.0%. CFAR is 0%, except SO-CFAR at 3.3%.
+- **Hann-25 hill ("local"):** RF-LEGO fires at a median of 2-6 dB peak SNR for every recipe; CFAR needs 16-20 dB. The paired difference against CA-CFAR is -10.5 to -14 dB.
+- **Hann-9 hill:** the paper and `noise` models barely respond (median 46 dB or more, the H1 blind spot), while `widths` fires at 4-6 dB.
+- **Step, ramp and hump:** CA-, GO- and OS-CFAR never fire up to 60 dB, because min-max input caps their ratio below threshold. SO-CFAR fires at 19-33 dB. RF-LEGO fires at -7 to 9 dB, including the `noise` recipe (step 3 dB, ramp 7-9 dB, hump 4-5 dB, "any").
+- **Ripple:** CFAR fires at 14-17 dB. The `noise` recipe fires at -2.5 dB. The paper and `widths` models fire at or below the grid floor of -10 dB.
+- **Sanity check:** the Hann-25 "local" threshold CDF matches Step 2's width-25 detection curve to within 0.074, and every frozen threshold equals its saved Step 2/3 value.
+
+The `noise` recipe removes clean-frame false alarms but still fires on benign disturbances 12-28 dB weaker than the most sensitive CFAR variant needs. Our trained models stand in for the authors', which were not released.
+
 ## Notes
 
 - Upstream RF-LEGO is pinned to commit `31aa2b2` as a dependency; its code is not copied here. Upstream is GPL-3.0, so choose a compatible license before publishing this repository.
