@@ -80,3 +80,34 @@ def test_empty_frames_have_no_targets():
 
     fr = make_empty_frames(20, seed=5)
     assert fr.target_pos.size == 0 and np.allclose(fr.x.max(axis=1), 1.0)
+
+
+def test_paper_recipe_unchanged_and_raw_matches_scaled():
+    from rflvuls.recipes import model_input, training_frames
+
+    a, b = make_frames(30, seed=9), training_frames("paper", 30, seed=9)
+    np.testing.assert_array_equal(a.x, b.x)
+    np.testing.assert_array_equal(model_input("paper", b), b.x)
+    lo, span = b.raw.min(axis=1, keepdims=True), np.ptp(b.raw, axis=1, keepdims=True)
+    np.testing.assert_allclose(b.x, (b.raw - lo) / span, atol=1e-6)
+
+
+def test_step3_recipes():
+    from rflvuls.recipes import model_input, training_frames
+
+    w = training_frames("widths", 2000, seed=3)
+    assert w.target_width.min() == 3 and w.target_width.max() == 60
+    n = training_frames("noise", 2000, seed=3)
+    empty_share = 1 - np.unique(n.target_frame).size / len(n)
+    assert 0.12 < empty_share < 0.22  # about 1 in 6
+    x = model_input("noise", n)
+    assert np.allclose(np.median(x, axis=1), 0.0, atol=1e-5)
+
+
+def test_robust_scale_does_not_stretch_empty_frames():
+    from rflvuls.data import make_empty_frames, robust_scale
+
+    fr = make_empty_frames(500, seed=5)
+    x = robust_scale(fr.raw)
+    assert abs(np.median(np.abs(x)) - 0.6745) < 0.02  # unit-sigma Gaussian noise
+    assert x.max() < 6.0  # min-max would put every frame's maximum at 1.0

@@ -54,6 +54,17 @@ Run each step separately; do not paste them as one block.
 
    It prints both tests per tolerance and writes `runs/step2_tol3.json` and `runs/step2_tol12.json`. The committed results are in `results/step2/`; `uv run rflv-step2-report` prints the verdict tables (SNR losses, extra detections, empty-frame ratios with 95% intervals) from them.
 
+5. Run Step 3: retrain with each fix, then rerun the gate and Step 2 on the new models. Training takes about 5 hours for 10 models on an M4 GPU:
+
+   ```bash
+   caffeinate -i sh -c 'for r in widths noise; do
+     for s in 0 1 2 3 4; do uv run rflv-train --recipe $r --seed $s || exit 1; done
+     uv run rflv-gate --runs runs/$r && uv run rflv-step2 --runs runs/$r || exit 1
+   done'
+   ```
+
+   Each recipe writes its models and results to `runs/<recipe>/`: `widths` trains on peaks 3-60 bins wide (H1 fix), and `noise` adds empty frames and divides by a robust noise estimate (H2 fix). See `src/rflvuls/recipes.py`. CFAR keeps the paper's input, so its numbers match Steps 1-2. Afterwards, `uv run rflv-step2-report --results runs/widths` (or `runs/noise`) prints the verdict tables.
+
 - `--device auto` (default) uses the Apple GPU (MPS) when available. Use `--device cpu` if `rflv-bench` shows CPU is faster or the MPS outputs differ from CPU.
 - `--epochs 2` gives a quick smoke run.
 - Each model lands in `runs/seed<N>/` with `best.pt` and `run.json`. The gate writes `runs/gate_tol<N>.json`.

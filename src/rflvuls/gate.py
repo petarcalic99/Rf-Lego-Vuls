@@ -20,6 +20,7 @@ import rflvuls
 from rflvuls.cfar import VARIANTS, cfar_scores
 from rflvuls.data import Frames, make_frames
 from rflvuls.scoring import calibrate, evaluate, wilson
+from rflvuls.recipes import model_input, run_recipe
 from rflvuls.train import load_model
 
 from rflego.utils import get_device  # noqa: E402
@@ -82,8 +83,9 @@ def main() -> None:
     run_dirs = sorted(p for p in args.runs.glob("seed*") if (p / "best.pt").exists())
     lego_scores = {}
     for rd in run_dirs:
-        model = load_model(rd, device)
-        lego_scores[rd.name] = (rflego_scores(model, cal.x, device), rflego_scores(model, test.x, device))
+        model, recipe = load_model(rd, device), run_recipe(rd)
+        lego_scores[rd.name] = (rflego_scores(model, model_input(recipe, cal), device),
+                                rflego_scores(model, model_input(recipe, test), device))
     for tol in args.tol:
         run_gate(args, tol, cal, test, lego_scores)
 

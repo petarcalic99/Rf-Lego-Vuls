@@ -18,7 +18,7 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 
 import rflvuls
-from rflvuls.data import make_frames
+from rflvuls.recipes import RECIPES, model_input, training_frames
 
 from rflego import BaseTrainer, DetectorConfig, DetectorModel  # noqa: E402
 from rflego.config import DetectorTrainerConfig  # noqa: E402
@@ -74,14 +74,20 @@ def main() -> None:
     ap.add_argument("--n-frames", type=int, default=30_000)
     ap.add_argument("--data-seed", type=int, default=1000, help="same dataset for every model seed")
     ap.add_argument("--device", default="auto", help="auto, cpu, mps or cuda")
-    ap.add_argument("--out", type=Path, default=Path("runs"))
+    ap.add_argument("--recipe", choices=sorted(RECIPES), default="paper",
+                    help="training data and input scaling (Step 3 fixes: widths, noise)")
+    ap.add_argument("--out", type=Path, default=None,
+                    help="default: runs/ for the paper recipe, runs/<recipe>/ otherwise")
     args = ap.parse_args()
+    if args.out is None:
+        args.out = Path("runs") if args.recipe == "paper" else Path("runs") / args.recipe
 
     device = str(get_device(None if args.device == "auto" else args.device))
-    frames = make_frames(args.n_frames, seed=args.data_seed)
+    frames = training_frames(args.recipe, args.n_frames, seed=args.data_seed)
+    x = model_input(args.recipe, frames)
     n_train = int(0.8 * len(frames))
-    train_ds = FrameDataset(frames.x[:n_train], frames.labels[:n_train])
-    val_ds = FrameDataset(frames.x[n_train:], frames.labels[n_train:])
+    train_ds = FrameDataset(x[:n_train], frames.labels[:n_train])
+    val_ds = FrameDataset(x[n_train:], frames.labels[n_train:])
 
     run_dir = args.out / f"seed{args.seed}"
     cfg = DetectorTrainerConfig(
@@ -97,7 +103,8 @@ def main() -> None:
     t0 = time.time()
     trainer.fit()
     meta = {
-        "seed": args.seed, "epochs": args.epochs, "n_frames": args.n_frames,
+        "seed": args.seed, "recipe": args.recipe, "recipe_settings": RECIPES[args.recipe],
+        "epochs": args.epochs, "n_frames": args.n_frames,
         "data_seed": args.data_seed, "device": device, "model": MODEL_KW,
         "upstream_commit": rflvuls.UPSTREAM_COMMIT, "torch": torch.__version__,
         "best_val_loss": trainer.best_val_loss, "train_seconds": round(time.time() - t0, 1),

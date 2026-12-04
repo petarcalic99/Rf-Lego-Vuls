@@ -32,23 +32,33 @@ class Frames:
     target_pos: np.ndarray  # (T,) centre bin of each target
     target_snr_db: np.ndarray  # (T,) labelled peak SNR before normalization
     target_width: np.ndarray  # (T,) window length in bins
+    raw: np.ndarray | None = None  # (n, L) float64 frames before any input scaling
 
     def __len__(self) -> int:
         return self.x.shape[0]
 
 
-def _one_frame(rs: np.random.RandomState, seq_len: int) -> tuple[np.ndarray, np.ndarray, list]:
-    """Mirror of upstream `generate_sequence`, same draw order, plus metadata."""
+def _one_frame(
+    rs: np.random.RandomState,
+    seq_len: int,
+    num_targets_range: tuple[int, int] = NUM_TARGETS_RANGE,
+    window_size_range: tuple[int, int] = WINDOW_SIZE_RANGE,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, list]:
+    """Mirror of upstream `generate_sequence`, same draw order, plus metadata.
+
+    Returns (min-max frame, labels, raw frame before scaling, target metadata).
+    The ranges default to the paper's; Step 3 recipes widen them.
+    """
     sequence = rs.normal(scale=np.sqrt(NOISE_POWER / 2), size=seq_len)
     labels = np.zeros(seq_len, dtype=np.float32)
 
-    num_targets = rs.randint(*NUM_TARGETS_RANGE)
+    num_targets = rs.randint(*num_targets_range)
     peak_indices = rs.choice(seq_len, size=num_targets, replace=False)
     labels[peak_indices] = 1.0
 
     meta = []
     for idx in peak_indices:
-        win_size = rs.randint(*WINDOW_SIZE_RANGE)
+        win_size = rs.randint(*window_size_range)
         win_type = rs.choice(["hann", "hamming"])
         snr_db = rs.uniform(*SNR_DB_RANGE)
         amp = np.sqrt(NOISE_POWER * 10 ** (snr_db / 10))
@@ -60,19 +70,27 @@ def _one_frame(rs: np.random.RandomState, seq_len: int) -> tuple[np.ndarray, np.
                 sequence[j] += amp * w
         meta.append((int(idx), float(snr_db), int(win_size)))
 
+    raw = sequence.copy()
     span = sequence.max() - sequence.min()
     sequence = (sequence - sequence.min()) / span if span > 0 else np.zeros_like(sequence)
-    return sequence.astype(np.float32), labels, meta
+    return sequence.astype(np.float32), labels, raw, meta
 
 
-def make_frames(n: int, seed: int, seq_len: int = SEQ_LEN) -> Frames:
-    """Generate `n` paper-distribution frames from one seed."""
+def make_frames(
+    n: int,
+    seed: int,
+    seq_len: int = SEQ_LEN,
+    num_targets_range: tuple[int, int] = NUM_TARGETS_RANGE,
+    window_size_range: tuple[int, int] = WINDOW_SIZE_RANGE,
+) -> Frames:
+    """Generate `n` frames from one seed; the defaults give the paper's distribution."""
     rs = np.random.RandomState(seed)
     x = np.empty((n, seq_len), dtype=np.float32)
+    raw = np.empty((n, seq_len), dtype=np.float64)
     labels = np.empty((n, seq_len), dtype=np.float32)
     tf, tp, ts, tw = [], [], [], []
     for i in range(n):
-        x[i], labels[i], meta = _one_frame(rs, seq_len)
+        x[i], labels[i], raw[i], meta = _one_frame(rs, seq_len, num_targets_range, window_size_range)
         for pos, snr, width in meta:
             tf.append(i)
             tp.append(pos)
@@ -85,6 +103,7 @@ def make_frames(n: int, seed: int, seq_len: int = SEQ_LEN) -> Frames:
         target_pos=np.asarray(tp, dtype=np.int64),
         target_snr_db=np.asarray(ts, dtype=np.float64),
         target_width=np.asarray(tw, dtype=np.int64),
+        raw=raw,
     )
 
 
@@ -136,6 +155,7 @@ def make_probe_frames(
         idx = pos[i] + offsets
         ok = (idx >= 0) & (idx < seq_len)
         x[i, idx[ok]] += amp * window[ok]
+    raw = x
     x = _minmax(x)
     labels = np.zeros((n, seq_len), dtype=np.float32)
     labels[np.arange(n), pos] = 1.0
@@ -143,18 +163,19 @@ def make_probe_frames(
         x=x, labels=labels,
         target_frame=np.arange(n, dtype=np.int64), target_pos=pos.astype(np.int64),
         target_snr_db=np.full(n, float(snr_db)), target_width=np.full(n, width, dtype=np.int64),
+        raw=raw,
     )
 
 
 def make_empty_frames(n: int, seed: int, seq_len: int = SEQ_LEN) -> Frames:
     """Noise-only frames, min-max scaled exactly like training frames."""
     rs = np.random.RandomState(seed)
-    x = _minmax(rs.normal(scale=np.sqrt(NOISE_POWER / 2), size=(n, seq_len)))
+    raw = rs.normal(scale=np.sqrt(NOISE_POWER / 2), size=(n, seq_len))
     empty = np.empty(0, dtype=np.int64)
     return Frames(
-        x=x, labels=np.zeros((n, seq_len), dtype=np.float32),
+        x=_minmax(raw), labels=np.zeros((n, seq_len), dtype=np.float32),
         target_frame=empty, target_pos=empty,
-        target_snr_db=np.empty(0), target_width=empty,
+        target_snr_db=np.empty(0), target_width=empty, raw=raw,
     )
 
 
@@ -162,3 +183,15 @@ def _minmax(x: np.ndarray) -> np.ndarray:
     lo = x.min(axis=1, keepdims=True)
     span = x.max(axis=1, keepdims=True) - lo
     return np.where(span > 0, (x - lo) / np.where(span > 0, span, 1.0), 0.0).astype(np.float32)
+
+
+def robust_scale(x: np.ndarray) -> np.ndarray:
+    """Step 3 input scaling: (x - median) / robust noise sigma, per frame.
+
+    Sigma is 1.4826 x the median absolute deviation, which equals the standard
+    deviation for Gaussian noise and barely moves when a few bins hold targets.
+    Unlike min-max scaling, an empty frame is not stretched to fill [0, 1].
+    """
+    med = np.median(x, axis=1, keepdims=True)
+    sigma = 1.4826 * np.median(np.abs(x - med), axis=1, keepdims=True)
+    return ((x - med) / np.where(sigma > 0, sigma, 1.0)).astype(np.float32)

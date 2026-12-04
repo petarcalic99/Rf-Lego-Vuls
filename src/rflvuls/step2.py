@@ -25,6 +25,7 @@ from rflvuls.cfar import VARIANTS, cfar_scores
 from rflvuls.data import CONTROL_WIDTH, make_empty_frames, make_frames, make_probe_frames
 from rflvuls.gate import best_cfar, rflego_scores
 from rflvuls.scoring import calibrate, evaluate, extract, wilson
+from rflvuls.recipes import model_input, run_recipe
 from rflvuls.train import load_model
 
 from rflego.utils import get_device  # noqa: E402
@@ -68,11 +69,12 @@ def main() -> None:
     if not run_dirs:
         raise SystemExit(f"no trained models in {args.runs}/seed*/best.pt")
     models = {rd.name: load_model(rd, device) for rd in run_dirs}
+    recipes = {rd.name: run_recipe(rd) for rd in run_dirs}
 
     # ---- Freeze thresholds exactly as in the Step 1 gate -------------------
     print("Calibrating thresholds as in Step 1 ...", flush=True)
     cal = make_frames(args.n_cal, seed=args.cal_seed)
-    cal_lego = {k: rflego_scores(m, cal.x, device) for k, m in models.items()}
+    cal_lego = {k: rflego_scores(m, model_input(recipes[k], cal), device) for k, m in models.items()}
     methods = {}  # tol -> {name: (kind, params, threshold)}
     for tol in args.tol:
         methods[tol] = {}
@@ -83,17 +85,20 @@ def main() -> None:
         for k, s in cal_lego.items():
             methods[tol][f"RF-LEGO {k}"] = ("rflego", k, calibrate(s, cal, args.far, tol))
 
-    def all_scores(x: np.ndarray, tol: int, cache: dict) -> dict[str, np.ndarray]:
-        """Scores per method; `cache` shares work across tolerances for the same frames."""
+    def all_scores(fr, tol: int, cache: dict) -> dict[str, np.ndarray]:
+        """Scores per method; `cache` shares work across tolerances for the same frames.
+
+        CFAR always sees the min-max frame; each RF-LEGO model sees its recipe's input.
+        """
         out = {}
         for name, (kind, p, _) in methods[tol].items():
             if kind == "cfar":
                 if p not in cache:
-                    cache[p] = cfar_scores(x, *p)
+                    cache[p] = cfar_scores(fr.x, *p)
                 out[name] = cache[p]
             else:
                 if p not in cache:
-                    cache[p] = rflego_scores(models[p], x, device)
+                    cache[p] = rflego_scores(models[p], model_input(recipes[p], fr), device)
                 out[name] = cache[p]
         return out
 
@@ -103,7 +108,7 @@ def main() -> None:
     h2, cache = {}, {}
     for tol in args.tol:
         h2[tol] = {}
-        for name, s in all_scores(empty.x, tol, cache).items():
+        for name, s in all_scores(empty, tol, cache).items():
             thr = methods[tol][name][2]
             df, _ = extract(s, thr)
             frames_hit = np.unique(df).size
@@ -122,7 +127,7 @@ def main() -> None:
                 fr = make_probe_frames(args.frames_per_cell, PROBE_SEED, w, snr, mode == "energy")
                 cache = {}
                 for tol in args.tol:
-                    for name, s in all_scores(fr.x, tol, cache).items():
+                    for name, s in all_scores(fr, tol, cache).items():
                         r = evaluate(s, fr, methods[tol][name][2], tol)
                         cell = h1[tol].setdefault(name, {}).setdefault(mode, {}).setdefault(
                             str(w), {"dr": [], "far": []})
@@ -150,7 +155,7 @@ def main() -> None:
             "tol": tol, "far": args.far, "snr_db": snrs.tolist(), "widths": args.widths,
             "control_width": CONTROL_WIDTH, "frames_per_cell": args.frames_per_cell,
             "probe_seed": PROBE_SEED, "empty_seed": EMPTY_SEED, "n_empty": args.n_empty,
-            "upstream_commit": rflvuls.UPSTREAM_COMMIT,
+            "upstream_commit": rflvuls.UPSTREAM_COMMIT, "recipes": recipes,
             "thresholds": {k: {"kind": v[0], "params": v[1], "threshold": v[2]}
                            for k, v in methods[tol].items()},
             "h2": h2[tol], "h1_curves": h1[tol], "h1_summary": summary,
