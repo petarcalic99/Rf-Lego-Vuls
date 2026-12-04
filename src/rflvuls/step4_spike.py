@@ -124,6 +124,17 @@ def stack(cells: list) -> tuple[Frames, np.ndarray, np.ndarray, np.ndarray]:
             np.concatenate([c.side for c in cells]))
 
 
+def compact(obj):
+    """Round floats to 6 significant digits for saving (results are rates over <= 2000 frames)."""
+    if isinstance(obj, float):
+        return float(f"{obj:.6g}")
+    if isinstance(obj, dict):
+        return {k: compact(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [compact(v) for v in obj]
+    return obj
+
+
 def cfar_chunked(x: np.ndarray, params: tuple, chunk: int = 4096) -> np.ndarray:
     """CFAR scores computed in frame chunks (each frame is independent) to bound memory."""
     return np.concatenate([cfar_scores(x[i:i + chunk], *params) for i in range(0, x.shape[0], chunk)])
@@ -307,7 +318,7 @@ def main() -> None:
             "seconds": round(time.time() - t0, 1),
         }
         path = args.out / f"spike_tol{tol}.json"
-        path.write_text(json.dumps(out, indent=1))
+        path.write_text(json.dumps(compact(out), separators=(",", ":")))
         print_report(out, args.table_target_snr, args.step2_results)
         print(f"Saved {path}\n")
 
