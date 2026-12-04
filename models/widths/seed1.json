@@ -1,0 +1,29 @@
+{
+  "seed": 1,
+  "recipe": "widths",
+  "recipe_settings": {
+    "num_targets_range": [
+      1,
+      6
+    ],
+    "window_size_range": [
+      3,
+      61
+    ],
+    "input": "minmax"
+  },
+  "epochs": 100,
+  "n_frames": 30000,
+  "data_seed": 1000,
+  "device": "mps",
+  "model": {
+    "num_layers": 2,
+    "hidden_dim": 256,
+    "order": 256,
+    "dropout": 0.2
+  },
+  "upstream_commit": "31aa2b22c86c90e08029338042e81ea010c32641",
+  "torch": "2.15.0",
+  "best_val_loss": 0.07155228592455387,
+  "train_seconds": 1789.7
+}
