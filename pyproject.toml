@@ -20,6 +20,7 @@ rflv-train = "rflvuls.train:main"
 rflv-gate = "rflvuls.gate:main"
 rflv-step2 = "rflvuls.step2:main"
 rflv-step2-report = "rflvuls.step2_report:main"
+rflv-step4-empty = "rflvuls.step4_empty:main"
 
 [build-system]
 requires = ["hatchling"]
