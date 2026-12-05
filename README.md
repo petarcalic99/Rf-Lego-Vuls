@@ -224,6 +224,33 @@ Results are in `results/step4/margin/`, with the printed report in `report_tol12
 - **Off:** robust scaling alone makes the model 5.1 dB harder to flip than the paper model (95% CI [−5.5, −4.7], against 6.2 for `noise`); empty frames alone change nothing (0.0 [−0.2, 0.2]). The miss weakness comes from the min-max input.
 - **On:** either change alone roughly halves firing on clean empty frames (45% `robust`, 47% `empty`, 42% `noise`, 85% paper, about 20% CFAR) and makes the rest 11-14 dB harder to flip than the paper model.
 
+## Step 4, check 5: do the Step 3 fixes improve robustness?
+
+`uv run rflv-step4-fixes` builds the verdict tables. It reads checks 1 and 2 from their saved results (copied to `results/step4/fixes/inputs/`) and check 3 from a new run on the fix models. To redo that run (46 minutes on an M4 GPU), use `caffeinate -i uv run rflv-step4-fixes margin --models models/seed0.pt models/seed1.pt models/noise/seed0.pt models/noise/seed1.pt models/widths/seed0.pt models/widths/seed1.pt models/widths_e200/seed0.pt --methods RF-LEGO --out results/step4/fixes/margin_fixes_tol12.json`. It is `rflv-step4-margin` with the same settings and frames, and it also saves per-frame clean and attacked flags.
+
+**Rule.** A fix improves (or worsens) robustness only if both hold:
+- The 95% bootstrap CI of the median paired fix − paper margin difference excludes 0.
+- The effect is larger than the largest median difference between two paper seeds.
+
+The rule is applied per check, direction and tolerance. Check 1 saved only per-cell curves, so it is compared at the seed level over cells (spike type × placement × target SNR 15-25 dB). `widths` and `noise` have 2 seeds each, so verdicts are weak. `widths_e200` is a one-seed side row. Our trained models stand in for the authors'.
+
+Results are in `results/step4/fixes/` (`report.txt`, `verdicts.json`, `margin_fixes_tol12.json`).
+- **`noise` improves:**
+  - Check 3 off: +5.8 dB [5.7, 6.4].
+  - Check 3 on: +8.0 dB on frames clean for all models. It fires on 43 points fewer empty frames (43% versus 85%).
+  - Check 2: 38-41 points fewer margin-0 frames.
+  - Check 1: negative spikes at ±12, +16 dB.
+- **`noise`, no clear difference:** check 1 positive spikes, and check 2's local threshold at ±12.
+- **`widths` worsens:**
+  - Check 3 off: −2.6 dB [−3.0, −2.3].
+  - Check 3 on: it fires on 95-97% of empty frames.
+  - Check 2 local: −5.5 dB at ±12.
+  - Check 1: positive spikes at ±3, −11.6 dB.
+- **`widths` improves** on negative spikes at ±3 (+9.8 dB).
+- **`widths_e200`** behaves like `widths`, so more epochs do not change this.
+
+Against the saved CFAR margins, `noise` is on par with CFAR in check 3, or up to 4 dB harder to flip. PR #5's one-seed ablation suggests the robust input scaling, not the empty training frames, does the work.
+
 ## Notes
 
 - Upstream RF-LEGO is pinned to commit `31aa2b2` as a dependency; its code is not copied here. Upstream is GPL-3.0, so choose a compatible license before publishing this repository.
