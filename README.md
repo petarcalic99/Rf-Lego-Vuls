@@ -92,6 +92,30 @@ Results are in `results/step4/margin/`, with the printed report in `report_tol12
 - Random δ at the found norm flips at most 0.5% of samples.
 - A gradient-free random search (500 queries) beats the gradient result by more than 0.5 dB on at most 3% of a 100-sample subset.
 
+## Step 4, check 6: cross-seed transfer (lean)
+
+`caffeinate -i uv run rflv-step4-transfer` (about 18 minutes on an M4 GPU) asks whether a minimal perturbation found on one trained copy also flips another copy.
+- **Sources:** check 3's search, re-run on paper seeds 0 and 1 with the same frames and settings, now keeping every verified δ (`deltas_tol12.npz`). The regenerated medians match check 3 within 0.06 dB.
+- **Black-box source:** the same search on an ensemble of paper seeds 0-3, off only (summed per-model hinge losses; all four flips verified), on 252 targets (36 per SNR band). It is then tested on held-out seed 4.
+- **Transfer:** each δ at 1×, 1.5×, 2× and 4× goes to every other model and CFAR variant (exact numpy rule, ±12, frozen thresholds). It is scored only where the target passes the clean precondition (off: target detected; on: frame clean).
+- **Controls:** a Gaussian δ of the same norm and a bin-shuffled δ, 4 draws each. We report attack − max(control), with a bootstrap 95% CI.
+
+Our trained models stand in for the authors', which were not released. Results are in `results/step4/transfer/`.
+
+**Off** (attack rate on other paper seeds; both controls ≤ 1%):
+- At 1×: seed 0 → 8%, seed 1 → 6%.
+- At 2×: 32-36%.
+- Held-out black box: the ensemble's δ flip seed 4 on 25% of targets at 1× and 47-51% at 1.5-2×, CI [+0.20, +0.30] at 1×.
+- `widths` models flip at 7-23%. `noise` models flip at 1-2% up to 2× and 13-20% only at 4×.
+- CFAR flips less often than under the shuffled control at every scale, so nothing transfers to CFAR.
+- Transfer is highest for targets below 20 dB.
+
+**On:** δ from paper seeds make other paper seeds fire on 38-47% of their clean empty frames at 1× and 69-73% at 2×, and `widths` on 33-47%. `noise` fires on 2% and CFAR on under 1%.
+
+The sensitivity is recipe-wide: it carries between paper seeds and partly to `widths` (also min-max input). The robust-scaled `noise` recipe and CFAR do not share it.
+
+Scaling an off δ up does not always keep the source flipped (68% at 1.5×). A larger δ can create a new detection within ±12 of the target, which then counts as a hit.
+
 ## Notes
 
 - Upstream RF-LEGO is pinned to commit `31aa2b2` as a dependency; its code is not copied here. Upstream is GPL-3.0, so choose a compatible license before publishing this repository.
