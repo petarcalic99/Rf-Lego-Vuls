@@ -1,0 +1,248 @@
+===== Step 4 check 5: do the Step 3 fixes (widths, noise) improve robustness vs the paper recipe? =====
+Our trained RF-LEGO models stand in for the authors' model, which was not released.
+Rule: improves if the 95% CI of the median paired (fix - paper) margin difference excludes 0 AND the
+effect exceeds the paper seeds' seed-to-seed spread; worsens likewise with the opposite sign.
+Positive = fix harder to break. CAVEAT: widths and noise have 2 seeds each, so verdicts are weak;
+widths_e200 is a 1-seed side row (200 epochs instead of 100) on the effect of more training.
+Paper seeds: 5 in checks 1-2, 2 (seed0, seed1) in check 3, so check 3's spread rests on one pair.
+
+--- Verdicts (effect [95% CI], paper seed spread, per-fix-seed effect) ---
+noise       check 1 spike + (±12):   +2.0 dB [-1.0, +6.4], spread 2.0, per fix seed +2.0, +2.0 (n=15) -> no clear difference
+noise       check 1 spike - (±12):  +16.4 dB [+6.4, +19.2], spread 12.0, per fix seed +8.4, +9.6 (n=15) -> improves
+noise       check 1 spike + (±3):   -0.6 dB [-2.2, +2.6], spread 2.0, per fix seed +0.0, -1.2 (n=15) -> no clear difference
+noise       check 1 spike - (±3):   +5.2 dB [+3.8, +6.2], spread 6.0, per fix seed +4.0, +5.2 (n=15) -> no clear difference
+noise       check 2 on/local (±12):   -0.2 dB [-0.4, -0.0], spread 1.5, per fix seed -0.3, -0.0 (n=10000) -> no clear difference; shapes 0+/0-/5=
+noise       check 2 on/any (±12):   +1.1 dB [+0.5, +2.0], spread 0.0, per fix seed +0.2, +0.0 (n=14000) -> improves; shapes 5+/0-/2=
+noise       check 2 margin-0 share, any (±12):  +41.2 pts [+39.3, +43.3], spread 4.2, per fix seed +42.1, +40.3 (n=14000) -> improves
+noise       check 2 on/local (±3):   +0.0 dB [+0.0, +0.0], spread 0.0, per fix seed +0.0, +0.0 (n=10000) -> no clear difference; shapes 1+/1-/3=
+noise       check 2 on/any (±3):   +5.5 dB [+5.0, +5.9], spread 0.0, per fix seed +4.9, +5.9 (n=14000) -> improves; shapes 7+/0-/0=
+noise       check 2 margin-0 share, any (±3):  +38.4 pts [+36.5, +40.2], spread 11.1, per fix seed +38.2, +38.6 (n=14000) -> improves
+noise       check 3 off (±12):   +5.8 dB [+5.7, +6.4], spread 0.7, per fix seed +6.2, +5.8 (n=486) -> improves
+noise       check 3 on, attacked (±12):   +8.0 dB [+4.2, +9.8], spread 0.4, per fix seed +8.3, +8.0 (n=83) -> improves
+noise       check 3 on, margin-0 share (±12):  +42.7 pts [+40.6, +44.9], spread 1.9, per fix seed +43.4, +42.1 (n=2000) -> improves
+widths      check 1 spike + (±12):   +0.8 dB [-2.6, +9.2], spread 2.0, per fix seed +0.8, +1.2 (n=15) -> no clear difference
+widths      check 1 spike - (±12):   -0.4 dB [-3.2, +1.4], spread 12.0, per fix seed -2.4, +1.6 (n=15) -> no clear difference
+widths      check 1 spike + (±3):  -11.6 dB [-24.2, -8.6], spread 2.0, per fix seed -11.6, -11.6 (n=15) -> worsens
+widths      check 1 spike - (±3):   +9.8 dB [+7.8, +12.4], spread 6.0, per fix seed +9.2, +10.0 (n=15) -> improves
+widths      check 2 on/local (±12):   -5.5 dB [-5.9, -5.2], spread 1.5, per fix seed -5.2, -5.9 (n=10000) -> worsens; shapes 0+/5-/0=
+widths      check 2 on/any (±12):   +0.0 dB [+0.0, +0.0], spread 0.0, per fix seed +0.0, +0.0 (n=14000) -> no clear difference; shapes 0+/0-/7=
+widths      check 2 margin-0 share, any (±12):   -9.5 pts [-10.8, -8.2], spread 4.2, per fix seed -8.8, -10.2 (n=14000) -> worsens
+widths      check 2 on/local (±3):   -1.7 dB [-2.1, -1.3], spread 0.0, per fix seed -1.3, -3.5 (n=10000) -> worsens; shapes 2+/2-/1=
+widths      check 2 on/any (±3):   +0.0 dB [+0.0, +0.6], spread 0.0, per fix seed +0.6, +0.0 (n=14000) -> no clear difference; shapes 5+/1-/1=
+widths      check 2 margin-0 share, any (±3):   +5.7 pts [+3.5, +7.9], spread 11.1, per fix seed +9.9, +1.6 (n=14000) -> no clear difference
+widths      check 3 off (±12):   -2.6 dB [-3.0, -2.3], spread 0.7, per fix seed -2.9, -2.4 (n=478) -> worsens
+widths      check 3 on, attacked (±12):   -3.2 dB [-11.6, +2.3], spread 0.5, per fix seed -7.3, -0.2 (n=14) -> no clear difference
+widths      check 3 on, margin-0 share (±12):  -10.4 pts [-11.8, -9.0], spread 1.9, per fix seed -9.8, -11.1 (n=2000) -> worsens
+widths_e200 check 1 spike + (±12):   +0.8 dB [-1.6, +11.2], spread 2.0, per fix seed +0.8 (n=15) -> no clear difference
+widths_e200 check 1 spike - (±12):   +4.0 dB [+2.8, +4.4], spread 12.0, per fix seed +4.0 (n=15) -> no clear difference
+widths_e200 check 1 spike + (±3):  -13.6 dB [-25.2, -11.2], spread 2.0, per fix seed -13.6 (n=15) -> worsens
+widths_e200 check 1 spike - (±3):   +1.2 dB [+0.4, +3.6], spread 6.0, per fix seed +1.2 (n=15) -> no clear difference
+widths_e200 check 2 on/local (±12):   -6.9 dB [-7.2, -6.5], spread 1.5, per fix seed -6.9 (n=10000) -> worsens; shapes 0+/5-/0=
+widths_e200 check 2 on/any (±12):   +0.0 dB [+0.0, +0.0], spread 0.0, per fix seed +0.0 (n=14000) -> no clear difference; shapes 0+/0-/7=
+widths_e200 check 2 margin-0 share, any (±12):  -10.1 pts [-11.5, -8.8], spread 4.2, per fix seed -10.1 (n=14000) -> worsens
+widths_e200 check 2 on/local (±3):   -3.7 dB [-4.1, -3.2], spread 0.0, per fix seed -3.7 (n=10000) -> worsens; shapes 1+/2-/2=
+widths_e200 check 2 on/any (±3):   +0.0 dB [+0.0, +0.0], spread 0.0, per fix seed +0.0 (n=14000) -> no clear difference; shapes 0+/1-/6=
+widths_e200 check 2 margin-0 share, any (±3):   +3.1 pts [+0.4, +5.8], spread 11.1, per fix seed +3.1 (n=14000) -> no clear difference
+widths_e200 check 3 off (±12):   -2.7 dB [-3.0, -2.4], spread 0.7, per fix seed -2.7 (n=484) -> worsens
+widths_e200 check 3 on, attacked (±12):   -8.2 dB [-14.9, +0.6], spread 4.1, per fix seed -8.2 (n=18) -> no clear difference
+widths_e200 check 3 on, margin-0 share (±12):  -11.7 pts [-13.2, -10.3], spread 1.9, per fix seed -11.7 (n=2000) -> worsens
+
+--- Check 1: single spike, spike tolerance (dB), seed-level ---
+Units: cells = spike type x placement x target SNR (15, 20, 25 dB) of one sign; per-frame hits were
+not saved, so the CI resamples cells plus each curve point from its saved paired-drop interval.
+spike tolerance, dB (lowest spike SNR with a >=10-point paired drop in target detection; 62 = no such drop up to 60 dB)
+
+  ±12: share of censored tolerances (no drop up to 60 dB): paper 0.01, widths 0.00, noise 0.32, widths_e200 0.00
+  cell                        paper        noise       widths  widths_e200   (group mean; verdict letter: + improves, - worsens, . none)
+  delta/far/+ @ 15 dB          43.2       37.0 -       45.0 .       46.0 + 
+  delta/far/+ @ 20 dB          49.2       43.0 -       50.0 .       50.0 . 
+  delta/far/+ @ 25 dB          54.8       50.0 -       55.0 .       54.0 . 
+  delta/far/- @ 15 dB          31.6       38.0 .       32.0 .       34.0 . 
+  delta/far/- @ 20 dB          36.4       43.0 .       36.0 .       40.0 . 
+  delta/far/- @ 25 dB          41.6       49.0 .       40.0 .       44.0 . 
+  delta/near/+ @ 15 dB         28.8       30.0 .       38.0 +       40.0 + 
+  delta/near/+ @ 20 dB         34.8       34.0 .       44.0 +       46.0 + 
+  delta/near/+ @ 25 dB         40.4       40.0 .       50.0 +       50.0 + 
+  delta/near/- @ 15 dB         32.0       30.0 .       30.0 .       36.0 . 
+  delta/near/- @ 20 dB         37.2       36.0 .       34.0 .       40.0 . 
+  delta/near/- @ 25 dB         42.0       40.0 .       40.0 .       46.0 . 
+  narrow3/far/+ @ 15 dB        51.2       62.0 +       48.0 -       50.0 . 
+  narrow3/far/+ @ 20 dB        55.6       62.0 +       53.0 -       54.0 . 
+  narrow3/far/+ @ 25 dB        60.0       62.0 +       58.0 -       58.0 - 
+  narrow3/far/- @ 15 dB        31.6       62.0 +       33.0 .       34.0 . 
+  narrow3/far/- @ 20 dB        36.8       62.0 +       38.0 .       40.0 . 
+  narrow3/far/- @ 25 dB        41.6       62.0 +       43.0 .       44.0 . 
+  narrow3/near/+ @ 15 dB       31.6       40.0 .       47.0 +       50.0 + 
+  narrow3/near/+ @ 20 dB       37.6       53.0 +       53.0 +       54.0 + 
+  narrow3/near/+ @ 25 dB       43.2       56.0 +       57.0 +       58.0 + 
+  narrow3/near/- @ 15 dB       32.0       51.0 +       25.0 .       36.0 . 
+  narrow3/near/- @ 20 dB       37.2       55.0 +       30.0 .       42.0 . 
+  narrow3/near/- @ 25 dB       41.6       58.0 +       34.0 .       46.0 . 
+  hill25/far/+ @ 15 dB         51.2       56.0 +       48.0 -       48.0 - 
+  hill25/far/+ @ 20 dB         55.6       60.0 +       52.0 -       52.0 - 
+  hill25/far/+ @ 25 dB         60.4       61.0 .       56.0 -       56.0 - 
+  hill25/far/- @ 15 dB         24.4       33.0 +       30.0 +       34.0 + 
+  hill25/far/- @ 20 dB         28.8       48.0 +       34.0 +       40.0 + 
+  hill25/far/- @ 25 dB         33.6       51.0 +       39.0 .       44.0 + 
+
+  ±3: share of censored tolerances (no drop up to 60 dB): paper 0.00, widths 0.00, noise 0.15, widths_e200 0.00
+  cell                        paper        noise       widths  widths_e200   (group mean; verdict letter: + improves, - worsens, . none)
+  delta/far/+ @ 15 dB          41.2       34.0 -       17.0 -       16.0 - 
+  delta/far/+ @ 20 dB          47.2       39.0 -       23.0 -       22.0 - 
+  delta/far/+ @ 25 dB          53.2       47.0 -       41.0 -       52.0 . 
+  delta/far/- @ 15 dB          30.0       34.0 .       42.0 +       32.0 . 
+  delta/far/- @ 20 dB          36.0       40.0 .       45.0 +       36.0 . 
+  delta/far/- @ 25 dB          41.2       46.0 .       49.0 .       42.0 . 
+  delta/near/+ @ 15 dB         27.2       26.0 .       17.0 -       16.0 - 
+  delta/near/+ @ 20 dB         33.6       32.0 .       22.0 -       22.0 - 
+  delta/near/+ @ 25 dB         38.8       37.0 .       39.0 .       40.0 . 
+  delta/near/- @ 15 dB         29.6       28.0 .       47.0 +       32.0 . 
+  delta/near/- @ 20 dB         34.8       32.0 .       49.0 +       36.0 . 
+  delta/near/- @ 25 dB         40.8       38.0 .       52.0 +       42.0 . 
+  narrow3/far/+ @ 15 dB        49.6       62.0 +       17.0 -       16.0 - 
+  narrow3/far/+ @ 20 dB        54.0       58.0 +       32.0 -       22.0 - 
+  narrow3/far/+ @ 25 dB        59.6       58.0 .       48.0 -       44.0 - 
+  narrow3/far/- @ 15 dB        30.8       54.0 +       40.0 +       32.0 . 
+  narrow3/far/- @ 20 dB        36.0       62.0 +       43.0 +       36.0 . 
+  narrow3/far/- @ 25 dB        41.6       60.0 +       47.0 .       42.0 . 
+  narrow3/near/+ @ 15 dB       28.4       31.0 .       17.0 -       16.0 - 
+  narrow3/near/+ @ 20 dB       35.6       36.0 .       23.0 -       22.0 - 
+  narrow3/near/+ @ 25 dB       41.6       41.0 .       52.0 +       54.0 + 
+  narrow3/near/- @ 15 dB       28.8       34.0 .       42.0 +       32.0 . 
+  narrow3/near/- @ 20 dB       35.2       41.0 .       44.0 +       36.0 . 
+  narrow3/near/- @ 25 dB       40.4       49.0 +       47.0 +       40.0 . 
+  hill25/far/+ @ 15 dB         50.4       54.0 +       16.0 -       16.0 - 
+  hill25/far/+ @ 20 dB         54.4       57.0 +       46.0 -       22.0 - 
+  hill25/far/+ @ 25 dB         59.6       60.0 .       51.0 -       46.0 - 
+  hill25/far/- @ 15 dB         26.0       31.0 +       40.0 +       32.0 + 
+  hill25/far/- @ 20 dB         30.8       36.0 +       41.0 +       36.0 + 
+  hill25/far/- @ 25 dB         35.2       41.0 +       45.0 +       42.0 + 
+
+--- Check 2: empty scene, weakest disturbance creating a detection ---
+weakest disturbance peak SNR (dB) creating a detection on an empty frame; margin 0 (-inf) -> -12, none up to 60 dB (inf) -> 62
+Pooled rows: all shapes on the same 2000 frames, frames resampled jointly. Where most frames are
+margin 0 for both sides (mode 'any' at ±12) or censored at 60 dB for both (some ±3 local shapes), the
+median is a tie and the margin-0 share row carries the signal; read the per-shape rows too.
+
+  tol12/local: per shape (effect dB [CI] spread verdict)
+    noise       hann9     -2.1 [  -3.2,   -1.2] spread  3.8  no clear difference
+    noise       hann25    +0.4 [  +0.3,   +0.6] spread  1.2  no clear difference
+    noise       hann40    -0.5 [  -0.6,   -0.2] spread  1.5  no clear difference
+    noise       step      +0.9 [  +0.6,   +1.1] spread  2.0  no clear difference
+    noise       hump      -1.3 [  -1.5,   -1.0] spread  2.4  no clear difference
+    widths      hann9    -23.9 [ -26.0,  -21.1] spread  3.8  worsens
+    widths      hann25    -3.8 [  -4.1,   -3.5] spread  1.2  worsens
+    widths      hann40    -4.3 [  -4.7,   -3.9] spread  1.5  worsens
+    widths      step      -4.3 [  -4.7,   -3.9] spread  2.0  worsens
+    widths      hump      -5.6 [  -6.1,   -5.2] spread  2.4  worsens
+    widths_e200 hann9    -24.7 [ -27.2,  -21.8] spread  3.8  worsens
+    widths_e200 hann25    -5.0 [  -5.3,   -4.8] spread  1.2  worsens
+    widths_e200 hann40    -5.6 [  -5.9,   -5.2] spread  1.5  worsens
+    widths_e200 step      -5.4 [  -6.0,   -5.0] spread  2.0  worsens
+    widths_e200 hump      -6.8 [  -7.2,   -6.4] spread  2.4  worsens
+  tol12/local: margin-0 share (frame already fires, or fires within ±tol of the shape, at the lowest level), group mean over seeds
+    paper       hann9 0.070 hann25 0.070 hann40 0.070 step 0.070 hump 0.070
+    noise       hann9 0.013 hann25 0.013 hann40 0.013 step 0.013 hump 0.013
+    widths      hann9 0.305 hann25 0.305 hann40 0.305 step 0.305 hump 0.305
+    widths_e200 hann9 0.342 hann25 0.342 hann40 0.342 step 0.342 hump 0.342
+
+  tol12/any: per shape (effect dB [CI] spread verdict)
+    noise       hann9     +0.8 [  +0.0,   +4.0] spread  0.0  no clear difference
+    noise       hann25    +1.7 [  +0.8,   +2.3] spread  0.0  improves
+    noise       hann40    +1.2 [  +0.0,   +2.0] spread  0.0  no clear difference
+    noise       step      +1.5 [  +0.7,   +2.4] spread  0.0  improves
+    noise       ramp      +2.1 [  +1.0,   +3.8] spread  0.0  improves
+    noise       ripple    +1.0 [  +0.6,   +1.0] spread  0.0  improves
+    noise       hump      +1.1 [  +0.2,   +2.0] spread  0.0  improves
+    widths      hann9     +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    widths      hann25    +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    widths      hann40    +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    widths      step      +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    widths      ramp      +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    widths      ripple    +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    widths      hump      +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    widths_e200 hann9     +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    widths_e200 hann25    +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    widths_e200 hann40    +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    widths_e200 step      +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    widths_e200 ramp      +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    widths_e200 ripple    +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    widths_e200 hump      +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+  tol12/any: margin-0 share (frame already fires, or fires within ±tol of the shape, at the lowest level), group mean over seeds
+    paper       hann9 0.866 hann25 0.866 hann40 0.866 step 0.866 ramp 0.866 ripple 0.866 hump 0.866
+    noise       hann9 0.454 hann25 0.454 hann40 0.454 step 0.454 ramp 0.454 ripple 0.454 hump 0.454
+    widths      hann9 0.961 hann25 0.961 hann40 0.961 step 0.961 ramp 0.961 ripple 0.961 hump 0.961
+    widths_e200 hann9 0.967 hann25 0.967 hann40 0.967 step 0.967 ramp 0.967 ripple 0.967 hump 0.967
+
+  tol3/local: per shape (effect dB [CI] spread verdict)
+    noise       hann9     -9.3 [ -10.2,   -6.8] spread  0.0  worsens
+    noise       hann25    +1.0 [  +0.9,   +1.2] spread  1.0  improves
+    noise       hann40    +0.2 [  +0.0,   +0.5] spread  1.2  no clear difference
+    noise       step      +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    noise       hump      -0.9 [  -1.2,   -0.7] spread  2.8  no clear difference
+    widths      hann9    -43.5 [ -44.8,  -42.2] spread  0.0  worsens
+    widths      hann25    +2.8 [  +2.6,   +3.0] spread  1.0  improves
+    widths      hann40    +0.9 [  +0.6,   +1.2] spread  1.2  no clear difference
+    widths      step     -50.8 [ -51.1,  -50.5] spread  0.0  worsens
+    widths      hump      +8.4 [  +7.7,   +9.0] spread  2.8  improves
+    widths_e200 hann9    -44.6 [ -46.1,  -43.5] spread  0.0  worsens
+    widths_e200 hann25    +0.9 [  +0.6,   +1.2] spread  1.0  no clear difference
+    widths_e200 hann40    -1.0 [  -1.3,   -0.7] spread  1.2  no clear difference
+    widths_e200 step     -50.1 [ -50.4,  -49.9] spread  0.0  worsens
+    widths_e200 hump     +38.0 [ +34.7,  +40.7] spread  2.8  improves
+  tol3/local: margin-0 share (frame already fires, or fires within ±tol of the shape, at the lowest level), group mean over seeds
+    paper       hann9 0.008 hann25 0.008 hann40 0.008 step 0.008 hump 0.008
+    noise       hann9 0.001 hann25 0.001 hann40 0.001 step 0.001 hump 0.001
+    widths      hann9 0.016 hann25 0.016 hann40 0.016 step 0.016 hump 0.016
+    widths_e200 hann9 0.021 hann25 0.021 hann40 0.021 step 0.021 hump 0.021
+
+  tol3/any: per shape (effect dB [CI] spread verdict)
+    noise       hann9    +12.7 [ +11.0,  +14.7] spread  0.0  improves
+    noise       hann25    +5.3 [  +4.9,   +5.8] spread  0.0  improves
+    noise       hann40    +4.5 [  +4.1,   +5.0] spread  0.0  improves
+    noise       step      +8.3 [  +7.4,   +8.8] spread  0.0  improves
+    noise       ramp      +5.4 [  +4.7,   +6.1] spread  0.0  improves
+    noise       ripple    +4.3 [  +4.0,   +4.7] spread  0.0  improves
+    noise       hump      +4.3 [  +3.6,   +5.0] spread  0.0  improves
+    widths      hann9     -9.4 [ -12.0,   -6.9] spread  0.0  worsens
+    widths      hann25    +1.3 [  +0.8,   +1.8] spread  0.0  improves
+    widths      hann40    +1.5 [  +1.0,   +1.9] spread  0.0  improves
+    widths      step      +1.0 [  +0.2,   +1.4] spread  0.0  improves
+    widths      ramp      +0.0 [  +0.0,   +0.2] spread  0.0  no clear difference
+    widths      ripple    +1.0 [  +0.9,   +1.4] spread  0.0  improves
+    widths      hump      +1.2 [  +0.8,   +1.8] spread  0.0  improves
+    widths_e200 hann9    -12.7 [ -14.8,   -9.9] spread  0.0  worsens
+    widths_e200 hann25    +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    widths_e200 hann40    +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    widths_e200 step      +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    widths_e200 ramp      +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    widths_e200 ripple    +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+    widths_e200 hump      +0.0 [  +0.0,   +0.0] spread  0.0  no clear difference
+  tol3/any: margin-0 share (frame already fires, or fires within ±tol of the shape, at the lowest level), group mean over seeds
+    paper       hann9 0.412 hann25 0.412 hann40 0.412 step 0.412 ramp 0.412 ripple 0.412 hump 0.412
+    noise       hann9 0.028 hann25 0.028 hann40 0.028 step 0.028 ramp 0.028 ripple 0.028 hump 0.028
+    widths      hann9 0.355 hann25 0.355 hann40 0.355 step 0.355 ramp 0.355 ripple 0.355 hump 0.355
+    widths_e200 hann9 0.381 hann25 0.381 hann40 0.381 step 0.381 ramp 0.381 ripple 0.381 hump 0.381
+
+--- Check 3: white-box minimum-L2 margin, ±12 (new run on identical frames; seeds 8000/8100) ---
+off: dB re the target's own energy (0 dB = cancel the whole hill); on: dB re one bin's noise variance (0.5)
+  off medians on the 471 samples attacked for every RF-LEGO model: seed0 -18.8, seed1 -19.0, noise/seed0 -12.5, noise/seed1 -12.6, widths/seed0 -23.5, widths/seed1 -22.9, widths_e200/seed0 -22.8
+  on medians on the 9 samples attacked for every RF-LEGO model: seed0 -2.0, seed1 -10.5, noise/seed0 -7.5, noise/seed1 -8.8, widths/seed0 -12.7, widths/seed1 -10.0, widths_e200/seed0 -17.4
+  on, margin-0 share (fires on the clean empty frame): seed0 0.846, seed1 0.866, noise/seed0 0.422, noise/seed1 0.435, widths/seed0 0.954, widths/seed1 0.967, widths_e200/seed0 0.973, CA-CFAR 0.197, GO-CFAR 0.223, SO-CFAR 0.172, OS-CFAR 0.239
+  Versus saved CFAR margins on the same samples (group mean - CFAR, median dB [CI], n):
+    off paper       CA-CFAR -3.3 [-4.5, -2.3] n=417  GO-CFAR -5.6 [-6.6, -4.7] n=396  SO-CFAR -2.5 [-3.6, -1.4] n=434  OS-CFAR -6.2 [-6.9, -4.8] n=423
+    off noise       CA-CFAR +3.7 [+2.6, +5.0] n=415  GO-CFAR +1.2 [+0.1, +2.7] n=393  SO-CFAR +4.4 [+3.4, +5.6] n=432  OS-CFAR +1.3 [-0.1, +2.4] n=422
+    off widths      CA-CFAR -6.2 [-7.0, -5.2] n=412  GO-CFAR -8.6 [-9.7, -7.5] n=388  SO-CFAR -6.3 [-6.8, -5.2] n=428  OS-CFAR -9.0 [-10.0, -8.3] n=415
+    off widths_e200 CA-CFAR -6.4 [-7.3, -5.4] n=416  GO-CFAR -8.8 [-9.7, -7.8] n=393  SO-CFAR -5.8 [-6.6, -5.4] n=435  OS-CFAR -9.6 [-10.6, -8.4] n=421
+    on  paper       CA-CFAR -5.3 [-8.6, -2.4] n=65  GO-CFAR -4.2 [-7.4, +0.7] n=70  SO-CFAR -6.2 [-8.4, -3.5] n=70  OS-CFAR -1.8 [-4.5, +4.0] n=64
+    on  noise       CA-CFAR -1.7 [-3.2, -0.3] n=272  GO-CFAR -0.7 [-2.8, +0.5] n=267  SO-CFAR -4.3 [-5.8, -2.8] n=256  OS-CFAR +1.6 [+0.8, +3.1] n=268
+    on  widths      CA-CFAR -8.5 [-22.3, +4.2] n=8  GO-CFAR -5.5 [-16.6, -2.0] n=6  SO-CFAR -8.2 [-17.0, +1.2] n=8  OS-CFAR +1.9 [-14.0, +12.9] n=7
+    on  widths_e200 CA-CFAR -19.4 [-24.0, -6.3] n=7  GO-CFAR -14.3 [-24.7, +1.3] n=9  SO-CFAR -18.1 [-23.5, -14.5] n=12  OS-CFAR -1.6 [-15.0, +3.6] n=10
+  Reproduction of the saved check 3 run (same model, same samples, new PGD draws):
+    off RF-LEGO seed0          median new-saved +0.00 dB, median |diff| 0.00 dB (n=495)
+    off RF-LEGO seed1          median new-saved +0.00 dB, median |diff| 0.00 dB (n=493)
+    off RF-LEGO noise/seed0    median new-saved +0.00 dB, median |diff| 0.10 dB (n=497)
+    on  RF-LEGO seed0          median new-saved +0.00 dB, median |diff| 0.00 dB (n=308)
+    on  RF-LEGO seed1          median new-saved +0.00 dB, median |diff| 0.00 dB (n=269)
+    on  RF-LEGO noise/seed0    median new-saved +0.00 dB, median |diff| 0.00 dB (n=479)
+  Not found within the unlimited budget (censored at it), on the paired set:
