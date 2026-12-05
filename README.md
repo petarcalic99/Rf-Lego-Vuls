@@ -224,6 +224,39 @@ Results are in `results/step4/margin/`, with the printed report in `report_tol12
 - **Off:** robust scaling alone makes the model 5.1 dB harder to flip than the paper model (95% CI [−5.5, −4.7], against 6.2 for `noise`); empty frames alone change nothing (0.0 [−0.2, 0.2]). The miss weakness comes from the min-max input.
 - **On:** either change alone roughly halves firing on clean empty frames (45% `robust`, 47% `empty`, 42% `noise`, 85% paper, about 20% CFAR) and makes the rest 11-14 dB harder to flip than the paper model.
 
+## Step 4, check 4: localisation stability (lean)
+
+`caffeinate -i uv run rflv-step4-loc` (about 21 minutes on an M4 GPU) measures the smallest L2 change to the raw frame that moves a correct detection beyond ±3 bins (**displace**: nothing within ±3, something within the footprint |d| ≤ w/2 + 3), or makes one target read as several (**split**: two or more detections inside the footprint). Frames hold one Hann target, 25, 40 or 60 bins wide, at 15, 20 or 25 dB, centred at bins 32-95. There are 400 frames per cell (seed 9000), with the same noise and positions in every cell. Only *eligible* frames are attacked, up to 60 per cell per method. A frame is eligible when it has exactly one detection within ±3 and no other inside the footprint. Margin-0 shares are taken over all frames, at ±3 and at ±12.
+
+**Method:** the setup is check 3's: frozen thresholds and cells, PGD-L2 inside a binary search, and exact numpy re-verification. Only the objectives are new. Each one has a hinge surrogate, and the split surrogate takes the best gap over the footprint. Structured upper bounds come from shifted hills and ±Hann bumps. The models are paper seeds 0 and 1, `noise` seed 0 and `widths` seed 0; our trained models stand in for the authors', which were not released. Results are in `results/step4/loc/`, with the printed report in `report_tol3.txt`.
+
+**Margin 0.** With no change at ±3, wide targets already break the paper models:
+
+| Paper models (seeds 0, 1, `noise`) | 40 bins | 60 bins |
+|---|---|---|
+| Already split | 57-96% | 93-100% |
+| Already displaced | 13-41% | 11-38% |
+| Eligible | 3-17% | ≤1% |
+
+For CFAR the picture is different. At 25 and 40 bins it is already split at 0-27%, and it misses 60-bin targets at ±3 almost entirely. SO-CFAR at 60 bins and 25 dB is the exception: it is 91% displaced instead.
+
+**Displace margins.** The median is −21 to −24 dB of the target's energy for the paper models, against −25 to −30 dB for CFAR. The paired comparisons (RF-LEGO − CFAR, on frames eligible for both, mostly 25 bins) put the paper models +0.9 to +5.8 dB *harder* to displace than each CFAR variant, and every 95% CI excludes 0. On the few 40-bin frames where both are eligible (n 2-25), the paper models are 1-12 dB easier.
+
+**Split margins.** Splitting needs very little energy. The median is −33 to −49 dB of the target's energy, which is −13 to −1 dB of one bin's noise variance, i.e. less than one bin's noise in total. The paired comparisons put the paper models +3.3 to +14.1 dB harder to split than CFAR, and every CI excludes 0. In RF-LEGO, 78-99% of the perturbation energy sits at or before the target centre, against 38-81% for CFAR. This is consistent with check 1's finding that the model is causal along range.
+
+**`widths` against the paper model.** `widths` is more stable without any perturbation, but less robust under attack:
+- At 40-60 bins, 28-69% of `widths` frames are eligible, against at most 17% for the paper models. It is split 30-49% of the time and displaced 1-21%.
+- At 25 bins it is worse than the paper models: split 27-36% against 0-8%.
+- Where it is eligible, it is easier to disturb. It is 9.6-10.6 dB easier to displace than the paper models and 4.9-9.0 dB easier than CFAR, and both sets of CIs exclude 0. It is 7.9-9.4 dB easier to split than the paper models.
+
+**Validation:**
+- Re-derived thresholds match Steps 2-3 exactly.
+- With no attack, extra detections per frame match Step 2's `h1_curves` within 0.10 at ±3 and within 0.09 at ±12; for example, seed 0 at 60 bins and 25 dB gives 2.91 against 2.88.
+- Search checks: an unlimited budget succeeds on every sample, and every success re-verifies.
+- Random δ at the found norm succeeds on at most 0.23% of samples.
+- Fresh PGD succeeds on 0-17% of samples 1 dB below the margin and on 54-100% at it. Six of the 16 strict monotonicity checks fail, each by one sample in 24.
+- Up to 7 samples per method reach the −70 dB floor, so their margins are upper bounds.
+
 ## Step 4, check 5: do the Step 3 fixes improve robustness?
 
 `uv run rflv-step4-fixes` builds the verdict tables. It reads checks 1 and 2 from their saved results (copied to `results/step4/fixes/inputs/`) and check 3 from a new run on the fix models. To redo that run (46 minutes on an M4 GPU), use `caffeinate -i uv run rflv-step4-fixes margin --models models/seed0.pt models/seed1.pt models/noise/seed0.pt models/noise/seed1.pt models/widths/seed0.pt models/widths/seed1.pt models/widths_e200/seed0.pt --methods RF-LEGO --out results/step4/fixes/margin_fixes_tol12.json`. It is `rflv-step4-margin` with the same settings and frames, and it also saves per-frame clean and attacked flags.
