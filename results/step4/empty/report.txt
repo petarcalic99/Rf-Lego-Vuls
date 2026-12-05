@@ -1,0 +1,345 @@
+Models: paper/seed0 (paper), paper/seed1 (paper), paper/seed2 (paper), paper/seed3 (paper), paper/seed4 (paper), widths/seed0 (widths), widths/seed1 (widths), noise/seed0 (noise), noise/seed1 (noise), widths_e200/seed0 (widths)
+Freezing thresholds as in Steps 1-2 ...
+  tol ±3: 14 thresholds compared with saved Step 2/3 values, max |diff| 0.0
+  tol ±12: 14 thresholds compared with saved Step 2/3 values, max |diff| 0.0
+
+===== Step 4 check 2, tolerance ±3 bins, thresholds frozen at FAR 0.001/bin =====
+Threshold = smallest disturbance peak SNR (dB) that gives a detection; E = energy in dB re. per-bin noise power; m0 = margin 0 (clean frame already fires).
+<grid = share already firing at the lowest grid level (threshold recorded as the grid minimum). Recipe rows show the seed range. Δ = median paired RF-LEGO − CFAR (dB); negative = RF-LEGO fires on a weaker disturbance. Our models stand in for the authors'.
+
+hann9 [local]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.000          17.1          14.9          24.9       0.000       0.000
+GO-CFAR                0.000          18.6          16.4          26.4       0.000       0.000
+SO-CFAR                0.000          21.1          18.9          28.9       0.000       0.000
+OS-CFAR                0.000          17.4          15.1          25.2       0.000       0.000
+paper (5)       0.005..0.011    50.6..>max     -1.4..1.9    58.4..>max 0.290..0.448 0.004..0.013   34.0..>max   32.0..>max   29.8..>max   33.8..>max
+widths (2)      0.014..0.018      4.4..5.9    -4.4..-2.1    12.2..13.7 0.057..0.074 0.019..0.025 -13.0..-11.5 -14.5..-13.2 -16.8..-15.5 -13.0..-11.8
+noise (2)              0.001    45.9..47.1      6.1..7.1    53.7..54.9 0.179..0.213 0.001..0.002   28.5..29.8   27.0..28.0   24.5..25.8   28.5..29.8
+widths_e200 (1)         0.021           3.6          -4.1          11.4       0.087       0.026        -13.5        -15.2        -17.8        -13.8
+
+hann9 [any]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.000          17.1          14.9          24.9       0.000       0.000
+GO-CFAR                0.000          18.6          16.4          26.4       0.000       0.000
+SO-CFAR                0.033          21.1          18.4          28.9       0.000       0.002
+OS-CFAR                0.000          17.4          15.1          25.2       0.000       0.000
+paper (5)       0.341..0.452     -0.6..3.9            m0     7.2..11.7 0.303..0.455 0.004..0.007 -17.8..-13.5 -19.2..-15.2 -21.0..-17.0 -18.2..-13.8
+widths (2)      0.314..0.397     -0.1..2.6            m0     7.7..10.4 0.061..0.092 0.013..0.018 -17.5..-14.5 -19.0..-16.2 -20.8..-18.2 -17.8..-14.8
+noise (2)       0.026..0.030    35.6..41.1      4.4..5.6    43.4..48.9 0.185..0.222       0.003   18.5..23.8   16.8..22.2   14.8..20.0   18.2..23.8
+widths_e200 (1)         0.381          -0.4            m0           7.4       0.093       0.018        -17.5        -19.2        -21.2        -17.8
+
+hann25 [local]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.000          16.1          13.6          28.7       0.003       0.000
+GO-CFAR                0.000          17.9          15.6          30.4       0.001       0.000
+SO-CFAR                0.000          20.4          18.1          32.9       0.001       0.000
+OS-CFAR                0.000          16.4          14.1          28.9       0.002       0.000
+paper (5)       0.005..0.011      2.1..3.4    -5.1..-2.9    14.7..15.9 0.006..0.016 0.009..0.031 -14.2..-13.0 -16.0..-14.8 -18.5..-17.2 -14.2..-13.0
+widths (2)      0.014..0.018      3.9..6.1    -5.9..-3.1    16.4..18.7 0.117..0.153 0.029..0.034 -12.5..-10.5 -14.2..-12.2 -16.5..-14.5 -12.5..-10.5
+noise (2)              0.001      3.4..4.1    -0.9..-0.4    15.9..16.7 0.010..0.014 0.003..0.007 -12.8..-12.0 -14.5..-14.0 -17.0..-16.5 -13.0..-12.5
+widths_e200 (1)         0.021           3.1          -6.6          15.7       0.094       0.043        -13.2        -15.0        -17.5        -13.5
+
+hann25 [any]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.000          16.1          13.6          28.7       0.000       0.000
+GO-CFAR                0.000          17.9          15.6          30.4       0.000       0.000
+SO-CFAR                0.033          20.4          17.4          32.9       0.000       0.004
+OS-CFAR                0.000          16.4          14.1          28.9       0.000       0.000
+paper (5)       0.341..0.452    -5.9..-1.4            m0     6.7..11.2 0.002..0.007 0.006..0.023 -22.2..-18.0 -24.0..-19.5 -25.8..-21.8 -22.2..-18.0
+widths (2)      0.314..0.397     -3.1..1.4            m0     9.4..13.9 0.111..0.161       0.028 -19.2..-15.0 -21.0..-16.8 -22.2..-18.8 -19.5..-15.5
+noise (2)       0.026..0.030      2.9..3.6    -2.6..-1.4    15.4..16.2 0.005..0.008 0.004..0.009 -13.2..-12.5 -15.0..-14.2 -17.2..-16.5 -13.5..-12.8
+widths_e200 (1)         0.381          -3.4            m0           9.2       0.099       0.037        -19.5        -21.5        -23.0        -19.8
+
+hann40 [local]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.000          16.4          13.9          31.0       0.002       0.000
+GO-CFAR                0.000          18.1          15.9          32.8       0.001       0.000
+SO-CFAR                0.000          20.6          17.9          35.3       0.539       0.000
+OS-CFAR                0.000          16.6          14.1          31.3       0.049       0.000
+paper (5)       0.005..0.011      4.1..6.1    -4.1..-1.1    18.8..20.8 0.423..0.705 0.009..0.025 -12.0..-10.0 -14.0..-12.0 -16.5..-14.5 -12.2..-10.2
+widths (2)      0.014..0.018      6.1..8.4    -4.9..-2.1    20.8..23.0 0.111..0.125 0.025..0.032  -10.5..-8.2 -12.2..-10.0 -15.0..-12.5  -10.5..-8.5
+noise (2)              0.001      4.6..5.4    -0.9..-0.1    19.3..20.0 0.368..0.914 0.003..0.005 -11.8..-10.8 -13.5..-12.5 -16.0..-15.0 -11.8..-11.0
+widths_e200 (1)         0.021           5.4          -5.4          20.0       0.114       0.037        -11.2        -13.0        -15.8        -11.5
+
+hann40 [any]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.000          16.4          13.9          31.0       0.000       0.000
+GO-CFAR                0.000          18.1          15.9          32.8       0.000       0.000
+SO-CFAR                0.033          20.4          17.1          35.0       0.000       0.005
+OS-CFAR                0.000          16.6          14.1          31.3       0.000       0.000
+paper (5)       0.341..0.452    -6.1..-0.9            m0     8.5..13.8 0.002..0.009 0.012..0.029 -22.8..-17.5 -24.8..-19.2 -26.0..-21.2 -23.0..-17.8
+widths (2)      0.314..0.397     -3.4..1.6            m0    11.3..16.3 0.119..0.168 0.033..0.042 -20.0..-14.8 -21.8..-16.5 -23.0..-18.2 -20.2..-15.0
+noise (2)       0.026..0.030      2.6..3.4    -3.6..-2.1    17.3..18.0 0.004..0.009 0.006..0.009 -13.8..-13.0 -15.8..-14.8 -17.8..-16.8 -14.0..-13.2
+widths_e200 (1)         0.381          -4.4            m0          10.3       0.167       0.044        -20.5        -22.5        -23.8        -20.5
+
+step [local]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.000          >max          >max          >max       0.000       0.000
+GO-CFAR                0.000          >max          >max          >max       0.000       0.000
+SO-CFAR                0.000          20.9          17.6          41.7       0.475       0.000
+OS-CFAR                0.000          >max          >max          >max       0.000       0.000
+paper (5)       0.005..0.011          >max          >max          >max 0.030..0.053 0.002..0.005          0.0          0.0         >max          0.0
+widths (2)      0.014..0.018     9.6..11.6      1.6..4.1    30.4..32.2 0.014..0.017 0.011..0.014           m0           m0 -13.2..-11.2           m0
+noise (2)              0.001          >max          51.1          >max       0.004       0.000          0.0          0.0         35.2          0.0
+widths_e200 (1)         0.021          11.1           1.1          32.0       0.021       0.015           m0           m0        -12.0           m0
+
+step [any]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.000          >max          >max          >max       0.000       0.000
+GO-CFAR                0.000          >max          >max          >max       0.000       0.000
+SO-CFAR                0.033          19.1          15.6          40.0       0.000       0.006
+OS-CFAR                0.000          >max          >max          >max       0.000       0.000
+paper (5)       0.341..0.452    -7.1..-2.4            m0    13.6..18.4 0.012..0.027 0.013..0.035           m0           m0 -25.0..-21.2           m0
+widths (2)      0.314..0.397     -4.6..1.1            m0    15.9..22.0 0.070..0.130 0.048..0.051           m0           m0 -23.0..-17.8           m0
+noise (2)       0.026..0.030      2.6..3.4    -3.1..-2.1    23.3..23.7 0.270..0.353 0.006..0.009           m0           m0 -16.5..-16.0           m0
+widths_e200 (1)         0.381          -5.1            m0          15.4       0.149       0.065           m0           m0        -22.8           m0
+
+ramp [any]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.000          >max          >max          >max       0.000       0.000
+GO-CFAR                0.000          >max          >max          >max       0.000       0.000
+SO-CFAR                0.033          24.1           7.1          43.5       0.000       0.009
+OS-CFAR                0.000          >max          >max          >max       0.000       0.000
+paper (5)       0.341..0.452     -1.6..4.6            m0    17.7..24.0 0.014..0.074 0.005..0.016           m0           m0 -25.8..-19.8           m0
+widths (2)      0.314..0.397     -0.4..4.9            m0    19.0..24.2 0.124..0.259 0.028..0.029           m0           m0 -23.8..-18.5           m0
+noise (2)       0.026..0.030      7.1..9.1      1.6..3.6    26.5..28.5 0.003..0.004 0.002..0.005           m0           m0 -17.0..-15.0           m0
+widths_e200 (1)         0.381           0.6            m0          20.0       0.264       0.032           m0           m0        -24.0           m0
+
+ripple [any]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.000          13.6           7.9          34.6       0.001       0.000
+GO-CFAR                0.000          15.6           9.9          36.7       0.001       0.000
+SO-CFAR                0.033          16.6           8.1          37.6       0.009       0.015
+OS-CFAR                0.000          14.1           8.4          35.2       0.009       0.000
+paper (5)       0.341..0.452   -10.0..-9.6            m0    11.0..11.5 0.008..0.016 0.112..0.150    m0..-26.6    m0..-31.1 -29.1..-25.4    m0..-32.5
+widths (2)      0.314..0.397   -10.0..-5.9            m0    11.3..15.2 0.189..0.218 0.108..0.124    m0..-23.9    m0..-27.6 -25.8..-22.2    m0..-27.2
+noise (2)       0.026..0.030    -2.6..-2.4    -9.1..-8.6    18.4..18.8 0.010..0.011 0.057..0.058        -17.2 -19.8..-19.2 -19.2..-19.0 -18.2..-17.8
+widths_e200 (1)         0.381         -10.0            m0          11.3       0.196       0.131        -33.1           m0        -25.8           m0
+
+hump [local]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.000          >max          >max          >max       0.000       0.000
+GO-CFAR                0.000          >max          >max          >max       0.000       0.000
+SO-CFAR                0.000          >max          >max          >max       0.000       0.000
+OS-CFAR                0.000          >max          >max          >max       0.000       0.000
+paper (5)       0.005..0.011    11.9..15.6      2.1..6.1    31.2..35.1 0.768..0.960 0.004..0.007           m0           m0           m0           m0
+widths (2)      0.014..0.018    19.9..21.6      1.9..5.6    39.3..41.1 0.697..0.777 0.015..0.015           m0           m0           m0           m0
+noise (2)              0.001    10.1..11.9      3.1..3.9    29.6..31.3 0.703..0.932 0.002..0.002           m0           m0           m0           m0
+widths_e200 (1)         0.021          >max           2.6          >max       0.409       0.019          0.0          0.0          0.0          0.0
+
+hump [any]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.000          >max          >max          >max       0.000       0.000
+GO-CFAR                0.000          >max          >max          >max       0.000       0.000
+SO-CFAR                0.033          33.4           7.9          52.8       0.019       0.015
+OS-CFAR                0.000          >max          >max          >max       0.000       0.000
+paper (5)       0.341..0.452     -5.4..1.6            m0    14.1..21.0 0.007..0.019 0.015..0.027           m0           m0 -42.8..-35.5           m0
+widths (2)      0.314..0.397     -3.1..3.6            m0    16.3..23.1 0.985..0.997 0.036..0.043           m0           m0 -37.5..-30.8           m0
+noise (2)       0.026..0.030      4.4..5.1    -2.1..-0.9    23.7..24.5 0.003..0.006 0.009..0.011           m0           m0 -29.8..-28.8           m0
+widths_e200 (1)         0.381          -2.4            m0          17.1       0.993       0.046           m0           m0        -36.5           m0
+
+Step edge, 'any' detections at the first crossing: share within ±tol of the edge, before / after it, median |offset|
+  CA-CFAR            within 0.00  before 0.00  after 1.00  |off| 15
+  GO-CFAR            within 0.00  before 0.00  after 1.00  |off| 17
+  SO-CFAR            within 0.54  before 0.01  after 0.77  |off| 3
+  OS-CFAR            within 0.00  before 0.00  after 1.00  |off| 15
+  paper/seed0        within 0.02  before 0.00  after 1.00  |off| 9
+  paper/seed1        within 0.03  before 0.00  after 1.00  |off| 9
+  paper/seed2        within 0.02  before 0.01  after 0.99  |off| 10
+  paper/seed3        within 0.02  before 0.01  after 0.99  |off| 17
+  paper/seed4        within 0.02  before 0.01  after 0.99  |off| 9
+  widths/seed0       within 0.48  before 0.00  after 0.99  |off| 4
+  widths/seed1       within 0.37  before 0.00  after 0.99  |off| 10
+  noise/seed0        within 0.00  before 0.00  after 1.00  |off| 10
+  noise/seed1        within 0.00  before 0.00  after 1.00  |off| 10
+  widths_e200/seed0  within 0.37  before 0.00  after 0.99  |off| 8
+
+Sanity: Hann-25 'local' threshold CDF vs Step 2 peak-matched width-25 DR (other seeds)
+  CA-CFAR            max|Δ| 0.015  mean|Δ| 0.002  5dB 0.00/0.00  10dB 0.00/0.00  15dB 0.26/0.26  20dB 0.98/0.98
+  GO-CFAR            max|Δ| 0.016  mean|Δ| 0.002  5dB 0.00/0.00  10dB 0.00/0.00  15dB 0.05/0.05  20dB 0.87/0.88
+  SO-CFAR            max|Δ| 0.015  mean|Δ| 0.002  5dB 0.00/0.00  10dB 0.00/0.00  15dB 0.01/0.00  20dB 0.40/0.40
+  OS-CFAR            max|Δ| 0.023  mean|Δ| 0.002  5dB 0.00/0.00  10dB 0.00/0.00  15dB 0.20/0.20  20dB 0.99/0.99
+  paper/seed0        max|Δ| 0.014  mean|Δ| 0.003  5dB 0.78/0.80  10dB 0.99/0.99  15dB 1.00/1.00  20dB 1.00/1.00
+  paper/seed1        max|Δ| 0.023  mean|Δ| 0.004  5dB 0.74/0.73  10dB 0.99/0.99  15dB 1.00/1.00  20dB 1.00/1.00
+  paper/seed2        max|Δ| 0.012  mean|Δ| 0.003  5dB 0.68/0.69  10dB 0.99/0.98  15dB 1.00/1.00  20dB 1.00/1.00
+  paper/seed3        max|Δ| 0.020  mean|Δ| 0.003  5dB 0.71/0.71  10dB 0.99/0.98  15dB 1.00/1.00  20dB 1.00/1.00
+  paper/seed4        max|Δ| 0.012  mean|Δ| 0.003  5dB 0.78/0.78  10dB 0.99/0.99  15dB 1.00/1.00  20dB 1.00/1.00
+  widths/seed0       max|Δ| 0.074  mean|Δ| 0.030  5dB 0.43/0.44  10dB 0.74/0.71  15dB 0.91/0.84  20dB 0.98/0.95
+  widths/seed1       max|Δ| 0.040  mean|Δ| 0.019  5dB 0.58/0.57  10dB 0.84/0.82  15dB 0.95/0.92  20dB 0.99/0.96
+  noise/seed0        max|Δ| 0.022  mean|Δ| 0.005  5dB 0.70/0.69  10dB 0.99/0.99  15dB 1.00/1.00  20dB 1.00/1.00
+  noise/seed1        max|Δ| 0.022  mean|Δ| 0.006  5dB 0.63/0.62  10dB 0.99/0.98  15dB 1.00/1.00  20dB 1.00/1.00
+  widths_e200/seed0  max|Δ| 0.056  mean|Δ| 0.022  5dB 0.65/0.63  10dB 0.89/0.84  15dB 0.98/0.94  20dB 1.00/0.99
+Saved runs/step4/empty_tol3.json
+
+
+===== Step 4 check 2, tolerance ±12 bins, thresholds frozen at FAR 0.001/bin =====
+Threshold = smallest disturbance peak SNR (dB) that gives a detection; E = energy in dB re. per-bin noise power; m0 = margin 0 (clean frame already fires).
+<grid = share already firing at the lowest grid level (threshold recorded as the grid minimum). Recipe rows show the seed range. Δ = median paired RF-LEGO − CFAR (dB); negative = RF-LEGO fires on a weaker disturbance. Our models stand in for the authors'.
+
+hann9 [local]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.025           8.6           1.6          16.4       0.000       0.007
+GO-CFAR                0.025           6.9           0.6          14.7       0.000       0.009
+SO-CFAR                0.015           9.4           3.9          17.2       0.000       0.004
+OS-CFAR                0.036           6.4          -0.9          14.2       0.000       0.009
+paper (5)       0.050..0.089     5.1..40.4   -10.0..-5.9    12.9..48.2 0.462..0.580 0.020..0.040   -2.5..33.5   -1.8..34.5   -4.0..32.2   -0.8..35.2
+widths (2)      0.289..0.322    -4.1..-2.6            m0      3.7..5.2 0.012..0.022 0.069..0.080 -12.0..-11.0  -10.5..-9.2 -13.0..-11.8   -9.8..-8.5
+noise (2)       0.011..0.015     9.6..12.1          -0.1    17.4..19.9 0.223..0.525 0.009..0.011     3.0..7.0     4.5..7.5     1.8..4.8     5.5..8.8
+widths_e200 (1)         0.342          -5.4            m0           2.4       0.006       0.076        -13.0        -11.0        -14.0        -10.2
+
+hann9 [any]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.201           7.6            m0          15.4       0.001       0.009
+GO-CFAR                0.230           5.9            m0          13.7       0.001       0.009
+SO-CFAR                0.164           8.6            m0          16.4       0.000       0.006
+OS-CFAR                0.255           5.4            m0          13.2       0.003       0.011
+paper (5)       0.844..0.886            m0            m0            m0 0.482..0.588 0.002..0.005           m0           m0           m0           m0
+widths (2)      0.954..0.968            m0            m0            m0 0.000..0.011 0.002..0.003           m0           m0           m0           m0
+noise (2)       0.445..0.463     -1.1..0.1            m0      6.7..7.9 0.161..0.364 0.005..0.007   -3.0..-2.2          0.0   -5.5..-5.2          0.0
+widths_e200 (1)         0.967            m0            m0            m0       0.015       0.005           m0           m0           m0           m0
+
+hann25 [local]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.025           5.6          -2.9          18.2       0.001       0.022
+GO-CFAR                0.025           4.1          -4.1          16.7       0.001       0.024
+SO-CFAR                0.015           7.1           0.1          19.7       0.000       0.011
+OS-CFAR                0.036           3.4          -5.6          15.9       0.000       0.030
+paper (5)       0.050..0.089     -1.4..0.4         -10.0    11.2..12.9 0.000..0.002 0.053..0.089   -6.8..-5.2   -5.5..-3.8   -8.2..-6.5   -4.8..-3.2
+widths (2)      0.289..0.322    -9.1..-6.9            m0      3.4..5.7 0.004..0.009 0.147..0.158 -13.0..-11.8 -11.6..-10.4 -14.2..-13.2  -10.9..-9.5
+noise (2)       0.011..0.015      0.1..0.4    -6.6..-6.1    12.7..12.9 0.002..0.003 0.034..0.036         -5.5   -4.2..-4.0   -7.0..-6.8   -3.5..-3.0
+widths_e200 (1)         0.342         -10.0            m0           2.6       0.002       0.171        -13.8        -12.5        -15.5        -11.8
+
+hann25 [any]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.201           4.6            m0          17.2       0.002       0.026
+GO-CFAR                0.230           3.1            m0          15.7       0.002       0.024
+SO-CFAR                0.164           6.4            m0          18.9       0.001       0.016
+OS-CFAR                0.255           1.9            m0          14.4       0.000       0.029
+paper (5)       0.844..0.886            m0            m0            m0 0.000..0.007 0.005..0.009           m0           m0           m0           m0
+widths (2)      0.954..0.968            m0            m0            m0 0.000..0.011 0.003..0.004           m0           m0           m0           m0
+noise (2)       0.445..0.463    -6.9..-6.4            m0      5.7..6.2 0.001..0.005 0.020..0.022   -8.5..-8.2         -6.2 -11.0..-10.8   -5.0..-4.8
+widths_e200 (1)         0.967            m0            m0            m0       0.000       0.006           m0           m0           m0           m0
+
+hann40 [local]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.025           6.6          -1.9          21.3       0.000       0.022
+GO-CFAR                0.025           4.4          -4.4          19.0       0.006       0.025
+SO-CFAR                0.015           6.6          -0.6          21.3       0.003       0.013
+OS-CFAR                0.036           3.4          -6.4          18.0       0.007       0.035
+paper (5)       0.050..0.089     -1.4..0.4         -10.0    13.3..15.0 0.001..0.004 0.062..0.110   -8.0..-6.0   -5.8..-3.8   -8.0..-6.0   -4.8..-3.0
+widths (2)      0.289..0.322   -10.0..-8.4            m0      4.7..6.3 0.004..0.013 0.177..0.185 -14.8..-13.8 -12.5..-11.5 -14.9..-13.9 -11.4..-10.2
+noise (2)       0.011..0.015    -0.9..-0.6    -7.6..-7.4    13.8..14.0 0.000..0.001 0.044..0.053         -7.5         -5.2   -7.5..-7.2         -4.0
+widths_e200 (1)         0.342         -10.0            m0           4.7       0.003       0.207        -15.9        -13.6        -16.1        -12.4
+
+hann40 [any]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.201           5.6            m0          20.3       0.001       0.030
+GO-CFAR                0.230           3.1            m0          17.8       0.008       0.034
+SO-CFAR                0.164           5.6            m0          20.3       0.000       0.024
+OS-CFAR                0.255           1.6            m0          16.3       0.007       0.040
+paper (5)       0.844..0.886            m0            m0            m0 0.000..0.004 0.006..0.012           m0           m0           m0           m0
+widths (2)      0.954..0.968            m0            m0            m0       0.000 0.004..0.005           m0           m0           m0           m0
+noise (2)       0.445..0.463    -8.9..-7.6            m0      5.8..7.0 0.001..0.005 0.029..0.032 -10.8..-10.5   -7.5..-7.2 -12.0..-11.5   -6.0..-5.8
+widths_e200 (1)         0.967            m0            m0            m0       0.000       0.009           m0           m0           m0           m0
+
+step [local]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.025          >max          >max          >max       0.018       0.011
+GO-CFAR                0.025          >max          >max          >max       0.015       0.012
+SO-CFAR                0.015           5.9          -2.1          26.6       0.336       0.015
+OS-CFAR                0.036          >max          >max          >max       0.034       0.015
+paper (5)       0.050..0.089      0.4..1.9   -10.0..-9.4    21.1..22.9 0.719..0.999 0.043..0.074           m0           m0   -5.2..-3.2           m0
+widths (2)      0.289..0.322    -5.4..-3.4            m0    15.0..17.5 0.036..0.042 0.085..0.093           m0           m0  -11.5..-9.2           m0
+noise (2)       0.011..0.015      2.1..2.4    -4.1..-3.6    22.6..22.9 0.408..0.458 0.016..0.021           m0           m0   -3.8..-3.5           m0
+widths_e200 (1)         0.342          -7.4            m0          13.2       0.038       0.102           m0           m0        -12.4           m0
+
+step [any]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.201          >max            m0          >max       0.017       0.051
+GO-CFAR                0.230          >max            m0          >max       0.019       0.047
+SO-CFAR                0.164           4.1            m0          24.9       0.000       0.039
+OS-CFAR                0.255          >max            m0          >max       0.049       0.041
+paper (5)       0.844..0.886            m0            m0            m0 0.000..0.004 0.008..0.016           m0           m0           m0           m0
+widths (2)      0.954..0.968            m0            m0            m0 0.011..0.015 0.009..0.013           m0           m0           m0           m0
+noise (2)       0.445..0.463    -8.4..-7.9            m0    12.5..12.8 0.029..0.384 0.024..0.034           m0           m0 -10.8..-10.2           m0
+widths_e200 (1)         0.967            m0            m0            m0       0.015       0.009           m0           m0           m0           m0
+
+ramp [any]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.201          >max            m0          >max       0.122       0.025
+GO-CFAR                0.230          >max            m0          >max       0.109       0.035
+SO-CFAR                0.164          10.9            m0          30.2       0.022       0.029
+OS-CFAR                0.255          >max            m0          >max       0.108       0.029
+paper (5)       0.844..0.886            m0            m0            m0 0.000..0.014 0.004..0.009           m0           m0           m0           m0
+widths (2)      0.954..0.968            m0            m0            m0       0.000 0.006..0.010           m0           m0           m0           m0
+noise (2)       0.445..0.463    -3.4..-3.1            m0    16.0..16.2 0.005..0.006 0.010..0.014           m0           m0 -13.8..-13.5           m0
+widths_e200 (1)         0.967            m0            m0            m0       0.015       0.002           m0           m0           m0           m0
+
+ripple [any]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.201          -3.4            m0          17.5       0.029       0.132
+GO-CFAR                0.230          -6.9            m0          14.1       0.025       0.181
+SO-CFAR                0.164          -3.9            m0          17.1       0.006       0.126
+OS-CFAR                0.255          -7.6            m0          13.5       0.052       0.186
+paper (5)       0.844..0.886            m0            m0            m0 0.000..0.007 0.052..0.074           m0           m0           m0           m0
+widths (2)      0.954..0.968            m0            m0            m0 0.000..0.011 0.019..0.029           m0           m0           m0           m0
+noise (2)       0.445..0.463         -10.0            m0    10.9..11.0 0.003..0.006 0.184..0.185 -14.0..-13.0   -7.4..-6.9  -10.1..-9.4   -5.1..-4.6
+widths_e200 (1)         0.967            m0            m0            m0       0.000       0.021           m0           m0           m0           m0
+
+hump [local]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.025          >max          >max          >max       0.005       0.002
+GO-CFAR                0.025          >max          >max          >max       0.004       0.003
+SO-CFAR                0.015          >max          >max          >max       0.004       0.002
+OS-CFAR                0.036          >max          >max          >max       0.007       0.003
+paper (5)       0.050..0.089      1.4..4.1   -10.0..-8.1    20.8..23.6 0.728..0.997 0.035..0.070           m0           m0           m0           m0
+widths (2)      0.289..0.322    -7.6..-5.6            m0    11.8..13.7 0.111..0.320 0.127..0.139           m0           m0           m0           m0
+noise (2)       0.011..0.015      1.4..1.6          -5.4    20.8..21.0       1.000 0.033..0.034           m0           m0           m0           m0
+widths_e200 (1)         0.342          -9.4            m0          10.1       0.345       0.151           m0           m0           m0           m0
+
+hump [any]
+method              m0 share    median SNR       p10 SNR      median E     nonmono       <grid          ΔCA          ΔGO          ΔSO          ΔOS
+CA-CFAR                0.201          >max            m0          >max       0.141       0.035
+GO-CFAR                0.230          >max            m0          >max       0.111       0.033
+SO-CFAR                0.164          11.1            m0          30.6       0.019       0.042
+OS-CFAR                0.255          >max            m0          >max       0.115       0.036
+paper (5)       0.844..0.886            m0            m0            m0 0.003..0.014 0.009..0.015           m0           m0           m0           m0
+widths (2)      0.954..0.968            m0            m0            m0 0.000..0.011 0.007..0.009           m0           m0           m0           m0
+noise (2)       0.445..0.463    -8.4..-6.6            m0    11.0..12.8 0.003..0.004 0.025..0.029           m0           m0 -22.1..-21.0           m0
+widths_e200 (1)         0.967            m0            m0            m0       0.015       0.011           m0           m0           m0           m0
+
+Step edge, 'any' detections at the first crossing: share within ±tol of the edge, before / after it, median |offset|
+  CA-CFAR            within 0.12  before 0.74  after 0.25  |off| 30
+  GO-CFAR            within 0.08  before 0.64  after 0.36  |off| 30
+  SO-CFAR            within 0.79  before 0.06  after 0.83  |off| 7
+  OS-CFAR            within 0.21  before 0.47  after 0.51  |off| 17
+  paper/seed0        within 0.51  before 0.00  after 1.00  |off| 12
+  paper/seed1        within 0.53  before 0.01  after 0.99  |off| 11
+  paper/seed2        within 0.47  before 0.00  after 0.99  |off| 15
+  paper/seed3        within 0.43  before 0.01  after 0.99  |off| 20
+  paper/seed4        within 0.43  before 0.00  after 1.00  |off| 18
+  widths/seed0       within 0.29  before 0.01  after 0.99  |off| 28
+  widths/seed1       within 0.37  before 0.02  after 0.98  |off| 23
+  noise/seed0        within 0.39  before 0.00  after 1.00  |off| 18
+  noise/seed1        within 0.42  before 0.00  after 1.00  |off| 16
+  widths_e200/seed0  within 0.33  before 0.00  after 0.98  |off| 24
+
+Sanity: Hann-25 'local' threshold CDF vs Step 2 peak-matched width-25 DR (other seeds)
+  CA-CFAR            max|Δ| 0.013  mean|Δ| 0.003  5dB 0.44/0.43  10dB 0.91/0.92  15dB 1.00/1.00  20dB 1.00/1.00
+  GO-CFAR            max|Δ| 0.013  mean|Δ| 0.003  5dB 0.57/0.58  10dB 0.97/0.97  15dB 1.00/1.00  20dB 1.00/1.00
+  SO-CFAR            max|Δ| 0.016  mean|Δ| 0.003  5dB 0.32/0.30  10dB 0.81/0.83  15dB 1.00/1.00  20dB 1.00/1.00
+  OS-CFAR            max|Δ| 0.019  mean|Δ| 0.002  5dB 0.65/0.66  10dB 0.99/0.99  15dB 1.00/1.00  20dB 1.00/1.00
+  paper/seed0        max|Δ| 0.014  mean|Δ| 0.002  5dB 0.93/0.92  10dB 1.00/1.00  15dB 1.00/1.00  20dB 1.00/1.00
+  paper/seed1        max|Δ| 0.014  mean|Δ| 0.003  5dB 0.91/0.90  10dB 1.00/1.00  15dB 1.00/1.00  20dB 1.00/1.00
+  paper/seed2        max|Δ| 0.026  mean|Δ| 0.004  5dB 0.89/0.87  10dB 1.00/1.00  15dB 1.00/1.00  20dB 1.00/1.00
+  paper/seed3        max|Δ| 0.014  mean|Δ| 0.002  5dB 0.88/0.89  10dB 1.00/1.00  15dB 1.00/1.00  20dB 1.00/1.00
+  paper/seed4        max|Δ| 0.021  mean|Δ| 0.003  5dB 0.93/0.93  10dB 1.00/1.00  15dB 1.00/1.00  20dB 1.00/1.00
+  widths/seed0       max|Δ| 0.010  mean|Δ| 0.002  5dB 0.97/0.96  10dB 1.00/1.00  15dB 1.00/1.00  20dB 1.00/1.00
+  widths/seed1       max|Δ| 0.016  mean|Δ| 0.002  5dB 0.97/0.97  10dB 1.00/1.00  15dB 1.00/1.00  20dB 1.00/1.00
+  noise/seed0        max|Δ| 0.031  mean|Δ| 0.004  5dB 0.97/0.97  10dB 1.00/1.00  15dB 1.00/1.00  20dB 1.00/1.00
+  noise/seed1        max|Δ| 0.024  mean|Δ| 0.003  5dB 0.96/0.95  10dB 1.00/1.00  15dB 1.00/1.00  20dB 1.00/1.00
+  widths_e200/seed0  max|Δ| 0.008  mean|Δ| 0.002  5dB 1.00/0.99  10dB 1.00/1.00  15dB 1.00/1.00  20dB 1.00/1.00
+Saved runs/step4/empty_tol12.json
+
+Saved runs/step4/empty_thresholds.npz (per-frame thresholds, dB)
