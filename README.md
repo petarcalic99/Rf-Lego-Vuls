@@ -73,6 +73,15 @@ Run each step separately; do not paste them as one block.
 
    It writes `runs/step4/spike_tol3.json` and `spike_tol12.json`. The committed results are in `results/step4/spike/`; `uv run rflv-step4-spike --report results/step4/spike/spike_tol3.json` reprints the tables.
 
+7. Run Step 4, check 1 on more realistic frames: train two models on FMCW magnitude profiles (about 30 minutes each on an M4 GPU), then run the check (about 4 minutes):
+
+   ```bash
+   caffeinate -i sh -c 'for r in fmcw_paper fmcw_noise; do uv run rflv-train --recipe $r --seed 0 || exit 1; done'
+   caffeinate -i uv run rflv-step4-fmcw
+   ```
+
+   It writes `runs/step4/fmcw_tol3.json` and `fmcw_tol12.json`. The committed results are in `results/step4/fmcw/`, and the models in `models/fmcw_paper/` and `models/fmcw_noise/`.
+
 - `--device auto` (default) uses the Apple GPU (MPS) when available. Use `--device cpu` if `rflv-bench` shows CPU is faster or the MPS outputs differ from CPU.
 - `--epochs 2` gives a quick smoke run.
 - Each model lands in `runs/seed<N>/` with `best.pt` and `run.json`. The gate writes `runs/gate_tol<N>.json`.
@@ -117,6 +126,58 @@ Run each step separately; do not paste them as one block.
   - A near positive spike masks CA-, GO- and SO-CFAR at ±3 from 12-22 dB; OS-CFAR is immune.
   - A negative spike breaks every CFAR variant from 4-20 dB. This only happens because CFAR here runs on the paper's min-max frames: the spike moves the frame minimum, which adds a constant offset to every bin. A CFAR on magnitude or power frames would not see negative spikes.
 - **Sanity.** The no-spike hit rates match Step 2's width-25 rates within about 0.02 at both tolerances.
+
+## Step 4, check 1 on realistic frames
+
+**Why.** The first run used the paper's synthetic frames, where noise and peaks can be negative and a "spike" is a 1-bin delta. This run checks whether the finding survives on frames shaped like a real radar's.
+
+**Frames** (`src/rflvuls/fmcw.py`):
+- Complex beat-signal noise plus point targets, then a Hann window, an FFT and the magnitude.
+- Every bin is therefore non-negative, the noise is Rayleigh-distributed, and each return is a peak about 4 bins wide with sidelobes from -31 dB.
+- Bins run from near to far range.
+- Training frames hold 1-5 point targets at 5-40 dB, like the paper's generator, or 0-5 for the `noise` recipe.
+
+**Models.** Two models (1 seed each) trained on these frames for 100 epochs: `fmcw_paper` with min-max input, and `fmcw_noise` with empty frames and robust scaling.
+
+**CFAR.** It runs on the magnitude profile itself, as in a real radar. Its guard and training cells are re-chosen for narrow peaks on a calibration set (seed 3100), and thresholds are frozen at FAR 1e-3 per bin.
+
+**Test** (`src/rflvuls/step4_fmcw.py`, seed 6100, 2,000 frames per cell):
+- One point target at 10-25 dB.
+- One stronger point reflector 0-50 dB above it, in front (closer range) or behind.
+- Far placement is 40-50 bins away, clear of CFAR windows and sidelobes; near placement is 8-20 bins away, inside both.
+
+**Both models work on these frames.** On a held-out test set (±3), they detect 88% (`fmcw_paper`) and 90% (`fmcw_noise`) of targets, versus 79-88% for CFAR (OS-CFAR is best).
+
+**Spike tolerance, target at 20 dB, ±3 bins.** Values are the reflector excess in dB above the target, shown as in front / behind; "none" means no suppression up to 50 dB.
+
+| Method | Far | Near |
+|---|---|---|
+| CA-CFAR | none / none | 8 / 8 |
+| GO-CFAR | none / none | 4 / 2 |
+| SO-CFAR | none / none | none / none |
+| OS-CFAR | none / none | 40 / 40 |
+| RF-LEGO `fmcw_paper` | 32 / 34 | 32 / 34 |
+| RF-LEGO `fmcw_noise` | 40 / none | 42 / none |
+
+**Findings**
+- **The front/behind asymmetry survives for `fmcw_noise`, but it needs a much stronger reflector.**
+  - A reflector behind the target never suppresses a 15-25 dB target. One in front does, from 36-44 dB above it (32 dB for a 10 dB target), which is about 4,000-25,000 times the target's power. On the synthetic frames it was 8-25 dB.
+  - At that point the reflector is at about 50-70 dB, beyond the 5-40 dB range seen in training, so the failure looks tied to returns stronger than anything in training.
+  - At 50 dB above the target the model also adds about 2 false alarms per frame.
+- **`fmcw_paper` loses the target to any reflector 30-36 dB stronger, in front or behind.** This is min-max scale compression, with no side difference. A faint 10 dB target falls from 90% to about 61% detection as soon as any stronger return is in the frame.
+- **CFAR never loses a target to a far reflector, but CA- and GO-CFAR are masked by a near one at only 2-10 dB above the target (15-25 dB targets).**
+  - We checked that this is true masking: the target bin's own score drops below the threshold.
+  - OS-CFAR holds until about 38-42 dB, and SO-CFAR is not suppressed for 15-25 dB targets.
+  - So near a strong neighbour, the RF-LEGO models beat CA and GO, while very strong distant reflectors favour CFAR.
+- **Illustrative scenes**, from rough radar cross-sections (pedestrian 1 m², car 10 m², 10 cm corner reflector about 28 m²), 0.5 m bins and a 20 dB pedestrian. The full table is in `results/step4/fmcw/report.txt`.
+  - A car 10 m in front of a pedestrian (22-29 dB) hides the pedestrian from CA- and GO-CFAR only.
+  - A car at 5 m with the pedestrian at 25 m (38 dB) hides it from `fmcw_paper`.
+  - A corner reflector at 4 m (46 dB) hides it from both RF-LEGO models but from no CFAR.
+
+**Caveats**
+- There is one seed per model.
+- At ±12, a near reflector 8-12 bins away counts as a target hit, so use ±3 for the near placement.
+- Targets are single point scatterers. Extended objects, ADC saturation and phase noise are not modelled, and the cross-sections are textbook estimates.
 
 ## Step 4, check 3: minimum-perturbation margin (lean)
 
