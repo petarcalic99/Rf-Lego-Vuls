@@ -8,6 +8,8 @@ is identical to Steps 1-2; all methods still see the same raw frames.
 - widths: H1 fix. Peak widths 3-60 bins; everything else as in the paper.
 - noise:  H2 fix. 0-5 peaks, so about 1 frame in 6 is empty, and the input is
           divided by a robust noise estimate instead of min-max scaling.
+- fmcw_paper, fmcw_noise: the paper and noise recipes on more realistic frames
+          (point targets in an FMCW magnitude range profile, see fmcw.py).
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ from pathlib import Path
 import numpy as np
 
 from rflvuls.data import NUM_TARGETS_RANGE, WINDOW_SIZE_RANGE, Frames, make_frames, robust_scale
+from rflvuls.fmcw import SNR_DB_RANGE, make_fmcw_frames
 
 RECIPES = {
     "paper": {"num_targets_range": NUM_TARGETS_RANGE, "window_size_range": WINDOW_SIZE_RANGE,
@@ -26,11 +29,17 @@ RECIPES = {
                "input": "minmax"},
     "noise": {"num_targets_range": (0, 6), "window_size_range": WINDOW_SIZE_RANGE,
               "input": "robust"},
+    "fmcw_paper": {"generator": "fmcw", "num_targets_range": NUM_TARGETS_RANGE, "snr_range": SNR_DB_RANGE,
+                   "input": "minmax"},
+    "fmcw_noise": {"generator": "fmcw", "num_targets_range": (0, 6), "snr_range": SNR_DB_RANGE,
+                   "input": "robust"},
 }
 
 
 def training_frames(recipe: str, n: int, seed: int) -> Frames:
     r = RECIPES[recipe]
+    if r.get("generator") == "fmcw":
+        return make_fmcw_frames(n, seed, num_targets_range=r["num_targets_range"], snr_range=r["snr_range"])
     return make_frames(n, seed, num_targets_range=r["num_targets_range"],
                        window_size_range=r["window_size_range"])
 
