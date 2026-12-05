@@ -31,10 +31,10 @@ SNR_BINS = (5, 10, 15, 20, 25, 30, 35, 40)
 
 
 @torch.no_grad()
-def rflego_scores(model: torch.nn.Module, x: np.ndarray, device: str) -> np.ndarray:
+def rflego_scores(model: torch.nn.Module, x: np.ndarray, device: str, batch: int = 1024) -> np.ndarray:
     out = []
-    for i in range(0, x.shape[0], 1024):
-        xb = torch.from_numpy(x[i : i + 1024]).to(device).permute(1, 0)
+    for i in range(0, x.shape[0], batch):
+        xb = torch.from_numpy(x[i : i + batch]).to(device).permute(1, 0)
         out.append(model(xb).permute(1, 0).cpu().numpy())
     return np.concatenate(out).astype(np.float64)
 
@@ -63,6 +63,25 @@ def best_cfar(variant: str, cal: Frames, far: float, tol: int) -> tuple[int, int
             if dr > best_dr:
                 best, best_dr = (g, t), dr
     return best
+
+
+def freeze_thresholds(cal: Frames, cal_lego: dict[str, np.ndarray], tols, far: float) -> dict:
+    """Step 1 thresholds and CFAR cells, frozen for later steps.
+
+    Returns {tol: {name: (kind, params, threshold)}}: per CFAR variant the guard and
+    training cells chosen on `cal` and the threshold at `far`; per RF-LEGO model
+    (scores on `cal` in `cal_lego`) its threshold at `far`.
+    """
+    methods = {}
+    for tol in tols:
+        methods[tol] = {}
+        for v in VARIANTS:
+            g, t = best_cfar(v, cal, far, tol)
+            thr = calibrate(cfar_scores(cal.x, v, g, t), cal, far, tol)
+            methods[tol][f"{v.upper()}-CFAR"] = ("cfar", (v, g, t), thr)
+        for k, s in cal_lego.items():
+            methods[tol][f"RF-LEGO {k}"] = ("rflego", k, calibrate(s, cal, far, tol))
+    return methods
 
 
 def main() -> None:

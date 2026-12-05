@@ -144,8 +144,8 @@ def threshold_check(dets: list[Detector]) -> dict:
              "widths": Path("results/step3/widths/step2_tol12.json")}
     out = {}
     for d in dets:
-        f = files["paper" if d.kind == "cfar" else d.recipe]
-        if not f.exists():
+        f = files.get("paper" if d.kind == "cfar" else d.recipe)
+        if f is None or not f.exists():
             continue
         thr = json.loads(f.read_text())["thresholds"]
         key = d.name if d.kind == "cfar" else "RF-LEGO " + d.name.split("/")[-1].split(" ")[-1]

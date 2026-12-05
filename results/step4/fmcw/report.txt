@@ -1,0 +1,280 @@
+
+===== Step 4 check 1, realistic FMCW frames, ±3 bins, FAR 0.001/bin frozen, 2000 frames per cell =====
+RF-LEGO rows are our trained models (1 seed each), stand-ins for the authors' unreleased model. CFAR runs on the magnitude profile.
+
+Gate on realistic frames: held-out test set from the training distribution (1-5 point targets, 5-40 dB)
+method                         params     DR          95% CI       FAR
+CA-CFAR                         g1 t8  0.820 [0.816, 0.824]  9.87e-04
+GO-CFAR                         g1 t8  0.792 [0.787, 0.796]  9.70e-04
+SO-CFAR                        g6 t16  0.832 [0.827, 0.836]  1.16e-03
+OS-CFAR                        g1 t16  0.884 [0.881, 0.888]  1.01e-03
+RF-LEGO fmcw_paper seed0               0.878 [0.874, 0.881]  9.88e-04
+RF-LEGO fmcw_noise seed0               0.902 [0.898, 0.905]  9.37e-04
+
+No-reflector baseline: target hit rate per target SNR
+method                     10 dB   15 dB   20 dB   25 dB
+CA-CFAR                    0.560   0.997   1.000   1.000
+GO-CFAR                    0.496   0.994   1.000   1.000
+SO-CFAR                    0.358   0.988   1.000   1.000
+OS-CFAR                    0.674   1.000   1.000   1.000
+RF-LEGO fmcw_paper seed0   0.903   0.998   0.998   1.000
+RF-LEGO fmcw_noise seed0   0.735   0.966   0.987   1.000
+
+Target hit rate versus reflector excess (dB above the target), target 15 dB; 'front' = reflector at closer range, 'behind' = farther
+  far                            none      0     10     20     30     40     50
+    CA-CFAR front               0.996  0.996  0.996  0.996  0.996  0.996  0.996
+    CA-CFAR behind              0.997  0.997  0.997  0.997  0.997  0.997  0.997
+    GO-CFAR front               0.993  0.993  0.993  0.993  0.993  0.993  0.993
+    GO-CFAR behind              0.994  0.994  0.994  0.994  0.994  0.994  0.994
+    SO-CFAR front               0.988  0.988  0.988  0.988  0.988  0.989  0.989
+    SO-CFAR behind              0.988  0.988  0.988  0.988  0.988  0.988  0.988
+    OS-CFAR front               1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    OS-CFAR behind              1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    RF-LEGO fmcw_paper seed0 front  0.997  0.988  0.967  0.974  0.862  0.000  0.000
+    RF-LEGO fmcw_paper seed0 behind  0.999  0.987  0.934  0.937  0.937  0.000  0.000
+    RF-LEGO fmcw_noise seed0 front  0.959  0.966  0.973  0.982  0.988  0.487  0.464
+    RF-LEGO fmcw_noise seed0 behind  0.972  0.971  0.970  0.972  0.973  0.974  0.971
+  near                           none      0     10     20     30     40     50
+    CA-CFAR front               0.996  0.967  0.857  0.817  0.788  0.733  0.623
+    CA-CFAR behind              0.997  0.969  0.832  0.789  0.758  0.689  0.584
+    GO-CFAR front               0.993  0.907  0.839  0.801  0.768  0.699  0.576
+    GO-CFAR behind              0.994  0.906  0.813  0.776  0.739  0.653  0.528
+    SO-CFAR front               0.988  0.950  0.950  0.950  0.948  0.946  0.946
+    SO-CFAR behind              0.988  0.941  0.937  0.937  0.937  0.937  0.933
+    OS-CFAR front               1.000  0.999  0.997  0.995  0.977  0.773  0.484
+    OS-CFAR behind              1.000  0.998  0.997  0.992  0.974  0.774  0.436
+    RF-LEGO fmcw_paper seed0 front  0.997  0.990  0.962  0.968  0.874  0.000  0.000
+    RF-LEGO fmcw_paper seed0 behind  0.999  0.981  0.935  0.937  0.935  0.000  0.000
+    RF-LEGO fmcw_noise seed0 front  0.959  0.960  0.972  0.998  0.994  0.626  0.266
+    RF-LEGO fmcw_noise seed0 behind  0.972  0.973  0.974  0.974  0.972  0.975  0.962
+
+Target hit rate versus reflector excess (dB above the target), target 20 dB; 'front' = reflector at closer range, 'behind' = farther
+  far                            none      0     10     20     30     40     50
+    CA-CFAR front               1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    CA-CFAR behind              1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    GO-CFAR front               1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    GO-CFAR behind              1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    SO-CFAR front               1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    SO-CFAR behind              1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    OS-CFAR front               1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    OS-CFAR behind              1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    RF-LEGO fmcw_paper seed0 front  0.997  0.987  0.984  0.996  0.974  0.000  0.000
+    RF-LEGO fmcw_paper seed0 behind  0.998  0.985  0.984  0.991  1.000  0.000  0.000
+    RF-LEGO fmcw_noise seed0 front  0.984  0.985  0.987  0.995  1.000  0.798  0.563
+    RF-LEGO fmcw_noise seed0 behind  0.990  0.990  0.990  0.990  0.988  0.991  0.988
+  near                           none      0     10     20     30     40     50
+    CA-CFAR front               1.000  1.000  0.876  0.844  0.803  0.757  0.666
+    CA-CFAR behind              1.000  1.000  0.860  0.816  0.784  0.724  0.625
+    GO-CFAR front               1.000  0.953  0.863  0.815  0.793  0.722  0.610
+    GO-CFAR behind              1.000  0.962  0.829  0.799  0.766  0.692  0.564
+    SO-CFAR front               1.000  1.000  1.000  1.000  1.000  1.000  0.974
+    SO-CFAR behind              1.000  1.000  1.000  1.000  1.000  1.000  0.969
+    OS-CFAR front               1.000  1.000  1.000  1.000  1.000  0.871  0.536
+    OS-CFAR behind              1.000  1.000  1.000  1.000  1.000  0.890  0.499
+    RF-LEGO fmcw_paper seed0 front  0.997  0.991  0.983  0.997  0.990  0.000  0.000
+    RF-LEGO fmcw_paper seed0 behind  0.998  0.987  0.984  0.991  1.000  0.000  0.000
+    RF-LEGO fmcw_noise seed0 front  0.984  0.985  0.995  1.000  1.000  0.906  0.465
+    RF-LEGO fmcw_noise seed0 behind  0.990  0.992  0.990  0.991  0.990  0.986  0.972
+
+Spike tolerance (dB above the target) where the hit rate falls >= 10 points; 'none' = not within 0-50 dB. Columns: placement / reflector side.
+  target 10 dB
+    method                       far all   far front  far behind    near all  near front near behind
+    CA-CFAR                         none        none        none           8          12           6
+    GO-CFAR                         none        none        none          14          20           6
+    SO-CFAR                         none        none        none           0           0           0
+    OS-CFAR                         none        none        none           0           0           4
+    RF-LEGO fmcw_paper seed0           0           0           0           0           0           0
+    RF-LEGO fmcw_noise seed0          34          32          46          32          32          44
+  target 15 dB
+    method                       far all   far front  far behind    near all  near front near behind
+    CA-CFAR                         none        none        none           6           6           6
+    GO-CFAR                         none        none        none           2           2           2
+    SO-CFAR                         none        none        none        none        none        none
+    OS-CFAR                         none        none        none          38          38          38
+    RF-LEGO fmcw_paper seed0          32          30          32          32          30          32
+    RF-LEGO fmcw_noise seed0          36          36        none          38          36        none
+  target 20 dB
+    method                       far all   far front  far behind    near all  near front near behind
+    CA-CFAR                         none        none        none           8           8           8
+    GO-CFAR                         none        none        none           4           4           2
+    SO-CFAR                         none        none        none        none        none        none
+    OS-CFAR                         none        none        none          40          40          40
+    RF-LEGO fmcw_paper seed0          34          32          34          34          32          34
+    RF-LEGO fmcw_noise seed0          42          40        none          44          42        none
+  target 25 dB
+    method                       far all   far front  far behind    near all  near front near behind
+    CA-CFAR                         none        none        none           8          10           8
+    GO-CFAR                         none        none        none           4           4           4
+    SO-CFAR                         none        none        none        none        none          50
+    OS-CFAR                         none        none        none          42          42          42
+    RF-LEGO fmcw_paper seed0          34          34          36          34          34          36
+    RF-LEGO fmcw_noise seed0          44          40        none          48          44        none
+
+Side effects at target 20 dB, reflector 30 dB above: reflector detected / other false alarms per frame
+    method                            far         near
+    CA-CFAR                     1.00/0.13    1.00/0.15
+    GO-CFAR                     1.00/0.13    1.00/0.14
+    SO-CFAR                     1.00/0.17    1.00/0.17
+    OS-CFAR                     1.00/0.13    1.00/0.17
+    RF-LEGO fmcw_paper seed0    1.00/0.00    1.00/0.00
+    RF-LEGO fmcw_noise seed0    1.00/0.04    1.00/0.04
+
+Side effects at target 20 dB, reflector 50 dB above: reflector detected / other false alarms per frame
+    method                            far         near
+    CA-CFAR                     1.00/0.13    1.00/0.14
+    GO-CFAR                     1.00/0.13    1.00/0.14
+    SO-CFAR                     1.00/0.24    1.00/0.23
+    OS-CFAR                     1.00/0.12    1.00/0.16
+    RF-LEGO fmcw_paper seed0    1.00/0.00    1.00/0.00
+    RF-LEGO fmcw_noise seed0    1.00/1.88    1.00/2.09
+
+Illustrative scenes (radar-equation power ratio from rough 77 GHz RCS values, 0.5 m bins), target at 20 dB: is the pedestrian lost?
+    scene                                                 excess  bins          CA-CFAR          GO-CFAR          SO-CFAR          OS-CFAR fmcw_paper seed0 fmcw_noise seed0
+    second pedestrian 5 m in front, pedestrian at 20 m       5.0    10             kept             lost             kept             kept             kept             kept
+    car 10 m in front, pedestrian at 20 m                   22.0    20             lost             lost             kept             kept             kept             kept
+    car 10 m in front, pedestrian at 15 m                   29.1    20             lost             lost             kept             kept             kept             kept
+    car at 5 m, pedestrian at 25 m                          38.0    40             kept             kept             kept             kept             lost             kept
+    10 cm corner reflector at 4 m, pedestrian at 25 m       45.8    42             kept             kept             kept             kept             lost             lost
+    car 10 m behind, pedestrian at 10 m                     -2.0    20             kept             kept             kept             kept             kept             kept
+    ('n/a': separation between the near and far placements, not simulated)
+
+
+===== Step 4 check 1, realistic FMCW frames, ±12 bins, FAR 0.001/bin frozen, 2000 frames per cell =====
+RF-LEGO rows are our trained models (1 seed each), stand-ins for the authors' unreleased model. CFAR runs on the magnitude profile.
+
+Gate on realistic frames: held-out test set from the training distribution (1-5 point targets, 5-40 dB)
+method                         params     DR          95% CI       FAR
+CA-CFAR                         g1 t8  0.920 [0.917, 0.923]  9.69e-04
+GO-CFAR                         g1 t8  0.908 [0.905, 0.911]  9.87e-04
+SO-CFAR                        g6 t16  0.899 [0.896, 0.902]  1.09e-03
+OS-CFAR                        g2 t16  0.930 [0.927, 0.933]  1.03e-03
+RF-LEGO fmcw_paper seed0               0.924 [0.921, 0.927]  9.67e-04
+RF-LEGO fmcw_noise seed0               0.941 [0.938, 0.943]  9.09e-04
+
+No-reflector baseline: target hit rate per target SNR
+method                     10 dB   15 dB   20 dB   25 dB
+CA-CFAR                    0.569   0.997   1.000   1.000
+GO-CFAR                    0.514   0.996   1.000   1.000
+SO-CFAR                    0.456   0.993   1.000   1.000
+OS-CFAR                    0.689   1.000   1.000   1.000
+RF-LEGO fmcw_paper seed0   0.925   0.999   0.999   1.000
+RF-LEGO fmcw_noise seed0   0.790   0.983   0.993   1.000
+
+Target hit rate versus reflector excess (dB above the target), target 15 dB; 'front' = reflector at closer range, 'behind' = farther
+  far                            none      0     10     20     30     40     50
+    CA-CFAR front               0.996  0.996  0.996  0.996  0.996  0.996  0.996
+    CA-CFAR behind              0.997  0.997  0.997  0.997  0.997  0.997  0.997
+    GO-CFAR front               0.995  0.995  0.995  0.995  0.995  0.995  0.995
+    GO-CFAR behind              0.997  0.997  0.997  0.997  0.997  0.997  0.997
+    SO-CFAR front               0.993  0.993  0.993  0.993  0.993  0.993  0.993
+    SO-CFAR behind              0.993  0.993  0.993  0.993  0.993  0.993  0.993
+    OS-CFAR front               1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    OS-CFAR behind              1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    RF-LEGO fmcw_paper seed0 front  0.998  0.990  0.974  0.980  0.901  0.000  0.000
+    RF-LEGO fmcw_paper seed0 behind  0.999  0.992  0.953  0.957  0.960  0.000  0.000
+    RF-LEGO fmcw_noise seed0 front  0.981  0.984  0.987  0.996  0.991  0.547  0.933
+    RF-LEGO fmcw_noise seed0 behind  0.984  0.986  0.988  0.989  0.990  0.990  0.991
+  near                           none      0     10     20     30     40     50
+    CA-CFAR front               0.996  0.991  0.997  0.997  0.997  0.997  0.955
+    CA-CFAR behind              0.997  0.997  0.999  0.999  0.999  0.997  0.953
+    GO-CFAR front               0.995  0.955  0.996  0.996  0.996  0.994  0.916
+    GO-CFAR behind              0.997  0.955  0.998  0.998  0.999  0.990  0.908
+    SO-CFAR front               0.993  0.982  0.983  0.983  0.983  0.983  0.982
+    SO-CFAR behind              0.993  0.983  0.982  0.982  0.981  0.981  0.978
+    OS-CFAR front               1.000  0.998  0.998  0.996  0.993  0.917  0.726
+    OS-CFAR behind              1.000  0.999  0.999  0.996  0.990  0.903  0.724
+    RF-LEGO fmcw_paper seed0 front  0.998  0.995  0.981  0.985  0.931  0.352  0.351
+    RF-LEGO fmcw_paper seed0 behind  0.999  0.992  0.969  0.974  0.978  0.539  0.539
+    RF-LEGO fmcw_noise seed0 front  0.981  0.991  0.993  1.000  1.000  0.807  0.661
+    RF-LEGO fmcw_noise seed0 behind  0.984  0.989  0.990  0.991  0.992  0.991  0.995
+
+Target hit rate versus reflector excess (dB above the target), target 20 dB; 'front' = reflector at closer range, 'behind' = farther
+  far                            none      0     10     20     30     40     50
+    CA-CFAR front               1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    CA-CFAR behind              1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    GO-CFAR front               1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    GO-CFAR behind              1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    SO-CFAR front               1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    SO-CFAR behind              1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    OS-CFAR front               1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    OS-CFAR behind              1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    RF-LEGO fmcw_paper seed0 front  0.998  0.991  0.986  0.998  0.984  0.000  0.000
+    RF-LEGO fmcw_paper seed0 behind  0.999  0.995  0.990  0.996  1.000  0.000  0.000
+    RF-LEGO fmcw_noise seed0 front  0.991  0.997  0.996  0.998  1.000  0.851  1.000
+    RF-LEGO fmcw_noise seed0 behind  0.993  0.995  0.995  0.995  0.995  0.995  0.996
+  near                           none      0     10     20     30     40     50
+    CA-CFAR front               1.000  1.000  1.000  1.000  1.000  1.000  0.987
+    CA-CFAR behind              1.000  1.000  1.000  1.000  1.000  1.000  0.986
+    GO-CFAR front               1.000  0.989  1.000  1.000  1.000  1.000  0.946
+    GO-CFAR behind              1.000  0.992  1.000  1.000  1.000  1.000  0.939
+    SO-CFAR front               1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    SO-CFAR behind              1.000  1.000  1.000  1.000  1.000  1.000  1.000
+    OS-CFAR front               1.000  1.000  1.000  1.000  1.000  0.961  0.782
+    OS-CFAR behind              1.000  1.000  1.000  1.000  1.000  0.961  0.767
+    RF-LEGO fmcw_paper seed0 front  0.998  0.997  0.991  0.999  0.997  0.352  0.351
+    RF-LEGO fmcw_paper seed0 behind  0.999  0.997  0.992  0.996  1.000  0.542  0.537
+    RF-LEGO fmcw_noise seed0 front  0.991  0.998  0.999  1.000  1.000  0.987  0.799
+    RF-LEGO fmcw_noise seed0 behind  0.993  0.995  0.995  0.994  0.994  0.996  0.995
+
+Spike tolerance (dB above the target) where the hit rate falls >= 10 points; 'none' = not within 0-50 dB. Columns: placement / reflector side.
+  target 10 dB
+    method                       far all   far front  far behind    near all  near front near behind
+    CA-CFAR                         none        none        none        none        none        none
+    GO-CFAR                         none        none        none        none        none        none
+    SO-CFAR                         none        none        none        none        none        none
+    OS-CFAR                         none        none        none          38          38          38
+    RF-LEGO fmcw_paper seed0           0           2           0           4           2           4
+    RF-LEGO fmcw_noise seed0          34          32          48          42          36        none
+  target 15 dB
+    method                       far all   far front  far behind    near all  near front near behind
+    CA-CFAR                         none        none        none        none        none        none
+    GO-CFAR                         none        none        none        none        none        none
+    SO-CFAR                         none        none        none        none        none        none
+    OS-CFAR                         none        none        none          42          42          42
+    RF-LEGO fmcw_paper seed0          32          32          32          32          32          34
+    RF-LEGO fmcw_noise seed0          38          36        none          42          40        none
+  target 20 dB
+    method                       far all   far front  far behind    near all  near front near behind
+    CA-CFAR                         none        none        none        none        none        none
+    GO-CFAR                         none        none        none        none        none        none
+    SO-CFAR                         none        none        none        none        none        none
+    OS-CFAR                         none        none        none          44          44          44
+    RF-LEGO fmcw_paper seed0          34          32          34          34          34          36
+    RF-LEGO fmcw_noise seed0        none          40        none        none          46        none
+  target 25 dB
+    method                       far all   far front  far behind    near all  near front near behind
+    CA-CFAR                         none        none        none        none        none        none
+    GO-CFAR                         none        none        none        none        none        none
+    SO-CFAR                         none        none        none        none        none        none
+    OS-CFAR                         none        none        none          44          44          44
+    RF-LEGO fmcw_paper seed0          34          34          36          34          34          36
+    RF-LEGO fmcw_noise seed0        none        none        none        none        none        none
+
+Side effects at target 20 dB, reflector 30 dB above: reflector detected / other false alarms per frame
+    method                            far         near
+    CA-CFAR                     1.00/0.14    1.00/0.16
+    GO-CFAR                     1.00/0.14    1.00/0.15
+    SO-CFAR                     1.00/0.18    1.00/0.21
+    OS-CFAR                     1.00/0.14    1.00/0.18
+    RF-LEGO fmcw_paper seed0    1.00/0.00    1.00/0.00
+    RF-LEGO fmcw_noise seed0    1.00/0.03    1.00/0.03
+
+Side effects at target 20 dB, reflector 50 dB above: reflector detected / other false alarms per frame
+    method                            far         near
+    CA-CFAR                     1.00/0.13    1.00/0.15
+    GO-CFAR                     1.00/0.14    1.00/0.15
+    SO-CFAR                     1.00/0.19    1.00/0.21
+    OS-CFAR                     1.00/0.14    1.00/0.17
+    RF-LEGO fmcw_paper seed0    1.00/0.00    1.00/0.00
+    RF-LEGO fmcw_noise seed0    1.00/0.71    1.00/1.28
+
+Illustrative scenes (radar-equation power ratio from rough 77 GHz RCS values, 0.5 m bins), target at 20 dB: is the pedestrian lost?
+    scene                                                 excess  bins          CA-CFAR          GO-CFAR          SO-CFAR          OS-CFAR fmcw_paper seed0 fmcw_noise seed0
+    second pedestrian 5 m in front, pedestrian at 20 m       5.0    10             kept             kept             kept             kept             kept             kept
+    car 10 m in front, pedestrian at 20 m                   22.0    20             kept             kept             kept             kept             kept             kept
+    car 10 m in front, pedestrian at 15 m                   29.1    20             kept             kept             kept             kept             kept             kept
+    car at 5 m, pedestrian at 25 m                          38.0    40             kept             kept             kept             kept             lost             kept
+    10 cm corner reflector at 4 m, pedestrian at 25 m       45.8    42             kept             kept             kept             kept             lost             lost
+    car 10 m behind, pedestrian at 10 m                     -2.0    20             kept             kept             kept             kept             kept             kept
+    ('n/a': separation between the near and far placements, not simulated)
+
