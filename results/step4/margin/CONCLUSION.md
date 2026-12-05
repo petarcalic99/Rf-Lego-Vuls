@@ -1,0 +1,1 @@
+Our paper-recipe RF-LEGO models (standing in for the authors', which were not released) are 4-8 dB easier than CFAR to make miss a strong target and already fire on 85% of empty frames, while the `noise` recipe (robust scaling plus empty training frames) brings them back on par with CFAR; which of those two changes does the work is not yet isolated.
