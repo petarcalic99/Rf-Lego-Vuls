@@ -92,6 +92,10 @@ Results are in `results/step4/margin/`, with the printed report in `report_tol12
 - Random δ at the found norm flips at most 0.5% of samples.
 - A gradient-free random search (500 queries) beats the gradient result by more than 0.5 dB on at most 3% of a 100-sample subset.
 
+**Ablation of the `noise` fix** (`results/step4/margin/ablation/`, one model per recipe, seed 0). The `noise` recipe changes two things, so we trained each alone: `robust` (paper data, robust input) and `empty` (empty training frames, min-max input). Same run, models `models/seed0.pt models/noise/seed0.pt models/robust/seed0.pt models/empty/seed0.pt`.
+- **Off:** robust scaling alone makes the model 5.1 dB harder to flip than the paper model (95% CI [−5.5, −4.7], against 6.2 for `noise`); empty frames alone change nothing (0.0 [−0.2, 0.2]). The miss weakness comes from the min-max input.
+- **On:** either change alone roughly halves firing on clean empty frames (45% `robust`, 47% `empty`, 42% `noise`, 85% paper, about 20% CFAR) and makes the rest 11-14 dB harder to flip than the paper model.
+
 ## Notes
 
 - Upstream RF-LEGO is pinned to commit `31aa2b2` as a dependency; its code is not copied here. Upstream is GPL-3.0, so choose a compatible license before publishing this repository.
