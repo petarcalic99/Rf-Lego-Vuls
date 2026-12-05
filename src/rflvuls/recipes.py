@@ -8,6 +8,8 @@ is identical to Steps 1-2; all methods still see the same raw frames.
 - widths: H1 fix. Peak widths 3-60 bins; everything else as in the paper.
 - noise:  H2 fix. 0-5 peaks, so about 1 frame in 6 is empty, and the input is
           divided by a robust noise estimate instead of min-max scaling.
+- robust: Step 4 ablation of `noise`: the paper's data, robust input only.
+- empty:  Step 4 ablation of `noise`: 0-5 peaks (empty frames), min-max input only.
 """
 
 from __future__ import annotations
@@ -26,6 +28,10 @@ RECIPES = {
                "input": "minmax"},
     "noise": {"num_targets_range": (0, 6), "window_size_range": WINDOW_SIZE_RANGE,
               "input": "robust"},
+    "robust": {"num_targets_range": NUM_TARGETS_RANGE, "window_size_range": WINDOW_SIZE_RANGE,
+               "input": "robust"},
+    "empty": {"num_targets_range": (0, 6), "window_size_range": WINDOW_SIZE_RANGE,
+              "input": "minmax"},
 }
 
 
