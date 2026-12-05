@@ -1,0 +1,30 @@
+{
+  "seed": 0,
+  "recipe": "fmcw_noise",
+  "recipe_settings": {
+    "generator": "fmcw",
+    "num_targets_range": [
+      0,
+      6
+    ],
+    "snr_range": [
+      5.0,
+      40.0
+    ],
+    "input": "robust"
+  },
+  "epochs": 100,
+  "n_frames": 30000,
+  "data_seed": 1000,
+  "device": "mps",
+  "model": {
+    "num_layers": 2,
+    "hidden_dim": 256,
+    "order": 256,
+    "dropout": 0.2
+  },
+  "upstream_commit": "31aa2b22c86c90e08029338042e81ea010c32641",
+  "torch": "2.15.0",
+  "best_val_loss": 0.021129614983995754,
+  "train_seconds": 1761.9
+}
