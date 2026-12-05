@@ -21,10 +21,10 @@ from pathlib import Path
 import numpy as np
 
 import rflvuls
-from rflvuls.cfar import VARIANTS, cfar_scores
+from rflvuls.cfar import cfar_scores
 from rflvuls.data import CONTROL_WIDTH, make_empty_frames, make_frames, make_probe_frames
-from rflvuls.gate import best_cfar, rflego_scores
-from rflvuls.scoring import calibrate, evaluate, extract, wilson
+from rflvuls.gate import freeze_thresholds, rflego_scores
+from rflvuls.scoring import evaluate, extract, wilson
 from rflvuls.recipes import model_input, run_recipe
 from rflvuls.train import load_model
 
@@ -75,15 +75,7 @@ def main() -> None:
     print("Calibrating thresholds as in Step 1 ...", flush=True)
     cal = make_frames(args.n_cal, seed=args.cal_seed)
     cal_lego = {k: rflego_scores(m, model_input(recipes[k], cal), device) for k, m in models.items()}
-    methods = {}  # tol -> {name: (kind, params, threshold)}
-    for tol in args.tol:
-        methods[tol] = {}
-        for v in VARIANTS:
-            g, t = best_cfar(v, cal, args.far, tol)
-            thr = calibrate(cfar_scores(cal.x, v, g, t), cal, args.far, tol)
-            methods[tol][f"{v.upper()}-CFAR"] = ("cfar", (v, g, t), thr)
-        for k, s in cal_lego.items():
-            methods[tol][f"RF-LEGO {k}"] = ("rflego", k, calibrate(s, cal, args.far, tol))
+    methods = freeze_thresholds(cal, cal_lego, args.tol, args.far)  # tol -> {name: (kind, params, thr)}
 
     def all_scores(fr, tol: int, cache: dict) -> dict[str, np.ndarray]:
         """Scores per method; `cache` shares work across tolerances for the same frames.
