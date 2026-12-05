@@ -21,6 +21,7 @@ rflv-gate = "rflvuls.gate:main"
 rflv-step2 = "rflvuls.step2:main"
 rflv-step2-report = "rflvuls.step2_report:main"
 rflv-step4-spike = "rflvuls.step4_spike:main"
+rflv-step4-margin = "rflvuls.step4_margin:main"
 
 [build-system]
 requires = ["hatchling"]
