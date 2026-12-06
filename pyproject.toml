@@ -25,6 +25,7 @@ rflv-step4-spike = "rflvuls.step4_spike:main"
 rflv-step4-fmcw = "rflvuls.step4_fmcw:main"
 rflv-step4-margin = "rflvuls.step4_margin:main"
 rflv-step4-fixes = "rflvuls.step4_fixes:main"
+rflv-step4-loc = "rflvuls.step4_loc:main"
 
 [build-system]
 requires = ["hatchling"]
