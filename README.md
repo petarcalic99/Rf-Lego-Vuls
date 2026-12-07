@@ -31,7 +31,7 @@ The `noise` fix closes the attack gap and the clean-frame false alarms, but not 
 | Path | Contents |
 |---|---|
 | [`docs/research-summary.md`](docs/research-summary.md) | One-page summary, figures and conclusions |
-| [`docs/experiments.md`](docs/experiments.md) | Design, commands and numbers for every step |
+| [`docs/experiments.md`](docs/experiments.md) | The evidence: setup, data and findings for every step |
 | `src/rflvuls/` | Data generators, CFAR, scoring, training and one module per experiment |
 | `results/` | Committed results of every step (JSON and printed reports) |
 | `models/` | Committed trained detectors: paper recipe (5 seeds), the fixes, and the radar-like (FMCW) models |
@@ -55,7 +55,7 @@ To redraw the summary's figures from the committed models and results (CPU, unde
 uv run rflv-figures
 ```
 
-To rerun any experiment, see the commands in [`docs/experiments.md`](docs/experiments.md).
+To rerun any experiment, see [Reproducing](docs/experiments.md#reproducing).
 
 ## Notes
 

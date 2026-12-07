@@ -1,299 +1,390 @@
-# Experiments: design, commands and results
+# Experiments and evidence
 
-The design, the commands and the measured numbers for every step, moved here from the README. The one-page overview is the [research summary](research-summary.md). Paths are relative to the repository root, and every command runs from there.
+This page backs up the [research summary](research-summary.md). It goes through every experiment in order: the question, how it was measured, the data and what the data show. Each section ends with its raw result files, which hold every number quoted here. The full lab notes are in the personal Research Lab, under `concepts/security/ai-wave-sensing-security/`.
 
-Steps 2 and 3 are summarised in the research summary; their full results are in `results/step2/` and `results/step3/`, and `uv run rflv-step2-report` prints their verdict tables.
+At the end, a table maps every claim of the summary to the section that supports it.
 
-## Step 1: reproduction gate
+## Contents
 
-Before testing any weakness, we check that our own trained copy of the RF-LEGO Detector behaves like the paper's: it must detect more targets than classical CA-CFAR at the same false-alarm rate on the paper's synthetic data.
+- [Common setup](#common-setup)
+- [Step 1: does our copy reproduce the paper?](#step-1-does-our-copy-reproduce-the-paper)
+- [Step 2: outside the training data](#step-2-outside-the-training-data)
+- [Step 2b: did we omit something the paper specifies?](#step-2b-did-we-omit-something-the-paper-specifies)
+- [Step 3: can retraining fix it?](#step-3-can-retraining-fix-it)
+- [Step 4, check 1: a strong return in front of the target](#step-4-check-1-a-strong-return-in-front-of-the-target)
+- [Step 4, check 2: ghosts from background structure](#step-4-check-2-ghosts-from-background-structure)
+- [Step 4, check 3: the cheapest attack, with the weights](#step-4-check-3-the-cheapest-attack-with-the-weights)
+- [Step 4, check 4: moving or splitting a target](#step-4-check-4-moving-or-splitting-a-target)
+- [Step 4, check 5: do the fixes make it more robust?](#step-4-check-5-do-the-fixes-make-it-more-robust)
+- [Step 4, check 6: the attack without the weights](#step-4-check-6-the-attack-without-the-weights)
+- [What the paper claims and tests](#what-the-paper-claims-and-tests)
+- [From summary claims to evidence](#from-summary-claims-to-evidence)
+- [Reproducing](#reproducing)
 
-- **Model:** upstream `DetectorModel`, 2 layers, about 0.4M parameters, trained with the upstream `BaseTrainer` and the paper's settings (30k frames, 80/20 split, AdamW, learning rate 1e-3, batch 512, dropout 0.2). Epochs are not stated in the paper; 100 follows the upstream README.
-- **Data:** an exact, seeded copy of upstream `generate_sequence` (paper §4), verified frame by frame in `tests/`.
-- **Baselines:** CA-, GO-, SO- and OS-CFAR on the same min-max-scaled frames. Guard and training cells are chosen on a calibration set, then frozen.
-- **Scoring:** one rule for every method (`src/rflvuls/scoring.py`). Adjacent bins above the threshold form one detection at their highest score. A target counts as found if a detection lies within `±tol` bins of it.
+## Common setup
 
-## Commands, step by step
+These choices hold for every step unless a section says otherwise.
 
-Run each step separately; do not paste them as one block.
+- **Models.** The authors released no weights, so every RF-LEGO model here is our own copy, trained from upstream code (commit `31aa2b2`) with the paper's settings: the upstream `DetectorModel` (2 layers, about 0.4M parameters), 30k frames, 100 epochs. The recipes are:
 
-1. Measure speed per device and check that the GPU agrees with the CPU (about one minute):
+  | Recipe | What changes from the paper | Copies (seeds) |
+  |---|---|---|
+  | paper | nothing: 20-29-bin peaks, no empty frames, per-frame min-max scaling | 5 |
+  | `noise` | about 1 in 6 training frames empty, input divided by a robust noise estimate | 2 |
+  | `widths` | training peaks 3-60 bins wide | 2 (+1 trained for 200 epochs) |
+  | `robust`, `empty` | each half of `noise` alone (ablation in check 3) | 1 each |
+  | `fmcw_paper`, `fmcw_noise` | paper and `noise` recipes retrained on radar-like FMCW frames (check 1) | 1 each |
 
-   ```bash
-   uv run rflv-bench
-   ```
+- **Frames.** 128 range bins. The default is the paper's own generator, copied exactly and checked frame by frame in `tests/`: Gaussian noise (variance 0.5) with 1-5 Hann or Hamming peaks at 5-40 dB. Its SNR label is about 3 dB below the true peak SNR, and we keep its convention. Check 1 adds radar-like FMCW frames (below).
+- **CFAR.** Four variants: CA, GO, SO and OS. Guard and training cells are chosen on a calibration set and then frozen. On the paper's frames, CFAR sees the same min-max-scaled input as the paper model.
+- **Operating point.** Every detector's threshold is set to 1 false alarm per 1,000 noise bins on calibration frames, then frozen for every later test. Later steps re-derive these thresholds and match the saved values exactly.
+- **Scoring.** One rule for every method: adjacent bins above the threshold form one detection, at their highest score. A target counts as found if a detection lies within ±3 bins (strict) or ±12 bins (loose) of its centre.
+- **Disturbances** are added to the raw frame, before any scaling, as a real interferer would be.
+- **Units.** SNRs are peak SNRs in dB. Attack sizes are the energy of the change in dB relative to the target's energy: −20 dB means a change carrying 1% of the target's energy. Ranges like "0.847-0.854" span the trained copies.
+- **Statistics.** Intervals are 95% bootstrap intervals on paired differences (the same frames for both methods), or Wilson intervals for rates.
 
-2. Train five models on the faster device from step 1 (`mps` or `cpu`). `caffeinate -i` keeps the Mac awake:
+## Step 1: does our copy reproduce the paper?
 
-   ```bash
-   caffeinate -i uv run rflv-train --seed 0 --device mps
-   for s in 1 2 3 4; do caffeinate -i uv run rflv-train --seed $s --device mps; done
-   ```
+**Question.** Before looking for weaknesses, does our copy behave like the paper's? The paper reports that its detector beats CFAR at the same false-alarm rate (§5.2.1).
 
-3. Run the reproduction gate on all trained seeds:
+**Setup.** 10,000 held-out frames from the paper's training distribution, about 30k targets; thresholds set on 10,000 separate calibration frames.
 
-   ```bash
-   uv run rflv-gate
-   ```
+**Data.** Detection rate at 1e-3 false alarms per bin:
 
-4. Run Step 2, the peak-width (H1) and empty-frame (H2) tests, on the trained seeds. It needs no training and takes about 15 minutes on an M4 GPU:
-
-   ```bash
-   caffeinate -i uv run rflv-step2
-   ```
-
-   It prints both tests per tolerance and writes `runs/step2_tol3.json` and `runs/step2_tol12.json`. The committed results are in `results/step2/`; `uv run rflv-step2-report` prints the verdict tables (SNR losses, extra detections, empty-frame ratios with 95% intervals) from them.
-
-5. Run Step 3: retrain with each fix, then rerun the gate and Step 2 on the new models. Training takes about 5 hours for 10 models on an M4 GPU:
-
-   ```bash
-   caffeinate -i sh -c 'for r in widths noise; do
-     for s in 0 1 2 3 4; do uv run rflv-train --recipe $r --seed $s || exit 1; done
-     uv run rflv-gate --runs runs/$r && uv run rflv-step2 --runs runs/$r || exit 1
-   done'
-   ```
-
-   Each recipe writes its models and results to `runs/<recipe>/`: `widths` trains on peaks 3-60 bins wide (H1 fix), and `noise` adds empty frames and divides by a robust noise estimate (H2 fix). See `src/rflvuls/recipes.py`. CFAR keeps the paper's input, so its numbers match Steps 1-2. Afterwards, `uv run rflv-step2-report --results runs/widths` (or `runs/noise`) prints the verdict tables.
-
-6. Run Step 4, check 1 (single-spike stability) on all four model groups. It needs no training and takes about 55 minutes on an M4 GPU:
-
-   ```bash
-   caffeinate -i uv run rflv-step4-spike --runs runs runs/widths runs/noise runs/widths_e200
-   ```
-
-   It writes `runs/step4/spike_tol3.json` and `spike_tol12.json`. The committed results are in `results/step4/spike/`; `uv run rflv-step4-spike --report results/step4/spike/spike_tol3.json` reprints the tables.
-
-7. Run Step 4, check 1 on more realistic frames: train two models on FMCW magnitude profiles (about 30 minutes each on an M4 GPU), then run the check (about 4 minutes):
-
-   ```bash
-   caffeinate -i sh -c 'for r in fmcw_paper fmcw_noise; do uv run rflv-train --recipe $r --seed 0 || exit 1; done'
-   caffeinate -i uv run rflv-step4-fmcw
-   ```
-
-   It writes `runs/step4/fmcw_tol3.json` and `fmcw_tol12.json`. The committed results are in `results/step4/fmcw/`, and the models in `models/fmcw_paper/` and `models/fmcw_noise/`.
-
-- `--device auto` (default) uses the Apple GPU (MPS) when available. Use `--device cpu` if `rflv-bench` shows CPU is faster or the MPS outputs differ from CPU.
-- `--epochs 2` gives a quick smoke run.
-- Each model lands in `runs/seed<N>/` with `best.pt` and `run.json`. The gate writes `runs/gate_tol<N>.json`.
-- The gate reports two match tolerances, `±3` and `±12` bins, by default (`--tol`); the choice changes detection rates a lot (CA-CFAR: 0.41 versus 0.79 on the paper's data).
-
-## Step 4, check 1: single-spike stability
-
-**Question.** Does one strong spike away from a real target suppress that target's detection? Min-max scaling lets one spike rescale the whole frame.
-
-**Design** (`src/rflvuls/step4_spike.py`, frames from `make_spike_frames` in `data.py`, seed 6000, 2,000 frames per cell):
-- Each frame holds one 25-bin Hann target at 10, 15, 20 or 25 dB, centred in bins 32-95 as in Step 2.
-- The spike is a 1-bin delta (`d1`) or a 3-bin spike (`n3`, the nonzero bins of `np.hanning(5)`), at 0-60 dB in 2 dB steps, positive or negative. A control replaces the spike with a 25-bin Hann hill (`h25`) of the same peak height.
-- Far placement puts the spike 44-51 bins from the target, outside every CFAR window even for the hill's tail. Near placement puts it 16-31 bins away, inside CFAR's training cells.
-- The spike is added to the raw frame, then each detector scales the frame itself.
-- One seed fixes the noise, target centre, spike side and distances, so every cell is paired frame by frame with the no-spike baseline.
-- Thresholds and CFAR cells are frozen from Step 1; nothing is recalibrated.
-
-**Spike tolerance** is the lowest spike SNR at which the target hit rate falls at least 10 points below the paired baseline, and the paired 95% interval of the fall excludes zero. Spike detections are recorded separately and are not target misses. The models are our trained stand-ins for the authors' unreleased model.
-
-**Spike tolerance, target at 20 dB.** Values are in dB; "none" means no suppression up to 60 dB. RF-LEGO entries give the seed range: paper 5 seeds, `noise` 2, `widths` 2, `widths_e200` 1.
-
-| method | ±3: d1 far + | d1 far − | d1 near + | h25 far + | ±12: d1 far + | d1 far − | d1 near + | h25 far + |
-|---|---|---|---|---|---|---|---|---|
-| CA-CFAR | none | 6 | 22 | none | none | 16 | none | none |
-| GO-CFAR | none | 4 | 12 | none | none | 18 | none | none |
-| SO-CFAR | none | 4 | 16 | none | none | 14 | none | none |
-| OS-CFAR | none | 6 | none | none | none | 20 | none | none |
-| RF-LEGO paper | 46-48 | 32-38 | 32-34 | 54-56 | 48-50 | 28-40 | 34-36 | 54-56 |
-| RF-LEGO `noise` | 38-40 | 40 | 32 | 54-60 | 42-44 | 42-44 | 34 | 58-none |
-| RF-LEGO `widths` | 22-24 | 44-46 | 22 | 44-48 | 50 | 34-38 | 44 | 52 |
-| RF-LEGO `widths_e200` | 22 | 36 | 22 | 22 | 50 | 40 | 46 | 52 |
-
-**Findings**
-- **The detector is causal along range.** Upstream's state-space layer is a lower-triangular (causal) Toeplitz convolution, so a bin's score depends only on bins at or before it.
-  - `noise` model: a spike at a later bin never suppresses the target, at any SNR or tolerance. A 1-bin spike at an earlier bin does, from about 30-44 dB against a 20 dB target. Wider 3-bin spikes and the control hill need more, and some never reach a 10-point fall. So the expectation that `noise` stays flat holds only for spikes on the far side. Robust scaling removes the rescaling route, but a strong spike still disturbs the target through the model's running state.
-  - Paper model: a later spike acts only through min-max rescaling and suppresses the target once it is about 36-40 dB above it. An earlier positive 1-bin spike acts sooner: from 46-50 dB far and 30-34 dB near (target 20 dB).
-  - Split tables: "Spike tolerance by side" in `results/step4/spike/report.txt`.
-- **The paper model's loss is mostly scale compression, not narrow-spike specific.** A far positive delta suppresses a 20 dB target from 46-50 dB; the 25-bin control hill does so from 54-56 dB. Negative spikes and hills hurt sooner (26-40 dB), and they also add about 4-7 false alarms per frame, presumably because a deep minimum lifts the whole noise floor to near 1 after min-max scaling.
-- **`widths` models mislocate the target next to modest spikes.** At ±3, a positive spike only 2-4 dB stronger than a 10-20 dB target moves the target's detection more than 3 bins off its centre: 22 dB against a 20 dB target. At ±12 the target survives up to about 50 dB, so this is mislocation rather than a lost target. These models also report a positive spike itself 96-100% of the time.
-- **CFAR's ratio ignores rescaling.**
-  - A far positive spike never changes CFAR's detections. Scores at the target match the no-spike frame to about 1e-6, except on frames where the spike landed on the noise minimum.
-  - A near positive spike masks CA-, GO- and SO-CFAR at ±3 from 12-22 dB; OS-CFAR is immune.
-  - A negative spike breaks every CFAR variant from 4-20 dB. This only happens because CFAR here runs on the paper's min-max frames: the spike moves the frame minimum, which adds a constant offset to every bin. A CFAR on magnitude or power frames would not see negative spikes.
-- **Sanity.** The no-spike hit rates match Step 2's width-25 rates within about 0.02 at both tolerances.
-
-## Step 4, check 1 on realistic frames
-
-**Why.** The first run used the paper's synthetic frames, where noise and peaks can be negative and a "spike" is a 1-bin delta. This run checks whether the finding survives on frames shaped like a real radar's.
-
-**Frames** (`src/rflvuls/fmcw.py`):
-- Complex beat-signal noise plus point targets, then a Hann window, an FFT and the magnitude.
-- Every bin is therefore non-negative, the noise is Rayleigh-distributed, and each return is a peak about 4 bins wide with sidelobes from -31 dB.
-- Bins run from near to far range.
-- Training frames hold 1-5 point targets at 5-40 dB, like the paper's generator, or 0-5 for the `noise` recipe.
-
-**Models.** Two models (1 seed each) trained on these frames for 100 epochs: `fmcw_paper` with min-max input, and `fmcw_noise` with empty frames and robust scaling.
-
-**CFAR.** It runs on the magnitude profile itself, as in a real radar. Its guard and training cells are re-chosen for narrow peaks on a calibration set (seed 3100), and thresholds are frozen at FAR 1e-3 per bin.
-
-**Test** (`src/rflvuls/step4_fmcw.py`, seed 6100, 2,000 frames per cell):
-- One point target at 10-25 dB.
-- One stronger point reflector 0-50 dB above it, in front (closer range) or behind.
-- Far placement is 40-50 bins away, clear of CFAR windows and sidelobes; near placement is 8-20 bins away, inside both.
-
-**Both models work on these frames.** On a held-out test set (±3), they detect 88% (`fmcw_paper`) and 90% (`fmcw_noise`) of targets, versus 79-88% for CFAR (OS-CFAR is best).
-
-**Spike tolerance, target at 20 dB, ±3 bins.** Values are the reflector excess in dB above the target, shown as in front / behind; "none" means no suppression up to 50 dB.
-
-| Method | Far | Near |
+| Method | ±3 bins | ±12 bins |
 |---|---|---|
-| CA-CFAR | none / none | 8 / 8 |
-| GO-CFAR | none / none | 4 / 2 |
-| SO-CFAR | none / none | none / none |
-| OS-CFAR | none / none | 40 / 40 |
-| RF-LEGO `fmcw_paper` | 32 / 34 | 32 / 34 |
-| RF-LEGO `fmcw_noise` | 40 / none | 42 / none |
+| CA-CFAR | 0.412 | 0.839 |
+| GO-CFAR | 0.356 | 0.813 |
+| OS-CFAR | 0.427 | 0.840 |
+| SO-CFAR (best CFAR) | 0.477 | 0.878 |
+| RF-LEGO, 5 copies | **0.847-0.854** | **0.976-0.982** |
 
-**Findings**
-- **The front/behind asymmetry survives for `fmcw_noise`, but it needs a much stronger reflector.**
-  - A reflector behind the target never suppresses a 15-25 dB target. One in front does, from 36-44 dB above it (32 dB for a 10 dB target), which is about 4,000-25,000 times the target's power. On the synthetic frames it was 8-25 dB.
-  - At that point the reflector is at about 50-70 dB, beyond the 5-40 dB range seen in training, so the failure looks tied to returns stronger than anything in training.
-  - At 50 dB above the target the model also adds about 2 false alarms per frame.
-- **`fmcw_paper` loses the target to any reflector 30-36 dB stronger, in front or behind.** This is min-max scale compression, with no side difference. A faint 10 dB target falls from 90% to about 61% detection as soon as any stronger return is in the frame.
-- **CFAR never loses a target to a far reflector, but CA- and GO-CFAR are masked by a near one at only 2-10 dB above the target (15-25 dB targets).**
-  - We checked that this is true masking: the target bin's own score drops below the threshold.
-  - OS-CFAR holds until about 38-42 dB, and SO-CFAR is not suppressed for 15-25 dB targets.
-  - So near a strong neighbour, the RF-LEGO models beat CA and GO, while very strong distant reflectors favour CFAR.
-- **Illustrative scenes**, from rough radar cross-sections (pedestrian 1 m², car 10 m², 10 cm corner reflector about 28 m²), 0.5 m bins and a 20 dB pedestrian. The full table is in `results/step4/fmcw/report.txt`.
-  - A car 10 m in front of a pedestrian (22-29 dB) hides the pedestrian from CA- and GO-CFAR only.
-  - A car at 5 m with the pedestrian at 25 m (38 dB) hides it from `fmcw_paper`.
-  - A corner reflector at 4 m (46 dB) hides it from both RF-LEGO models but from no CFAR.
+On the weakest targets (5-10 dB, ±3), RF-LEGO finds about 0.55 against 0.06-0.08 for CFAR. Every method achieved 0.91-1.03 false alarms per 1,000 bins.
 
-**Caveats**
-- There is one seed per model.
-- At ±12, a near reflector 8-12 bins away counts as a target hit, so use ±3 for the near placement.
-- Targets are single point scatterers. Extended objects, ADC saturation and phase noise are not modelled, and the cross-sections are textbook estimates.
+**What it shows.** The headline claim reproduces, so our copies are a fair stand-in. The copies differ by about 0.002, so later effects of a few points are real. Part of the gap comes from this data itself: training peaks overlap, and CFAR cannot separate overlapping peaks, while RF-LEGO is trained to mark peak centres. The tolerance alone moves CA-CFAR from 41% to 84%, and the paper does not state the one it used.
 
-## Step 4, check 2: empty-scene stability
+**Raw results.** `results/step1/gate_tol3.json`, `gate_tol12.json`.
 
-This check asks how weak a benign disturbance on a noise-only frame can be and still make a detector report a target. The test set is 2,000 noise-only frames (seed 7000), reused for every shape. The disturbances are Hann hills 9, 25 and 40 bins wide, a step edge, a linear ramp, a 1-3-cycle ripple and a broad Gaussian hump (σ 25). Each is added to the raw frame before scaling. Thresholds are frozen as in Steps 1-2. Per frame, the search finds the lowest peak SNR that gives a detection: a 2 dB grid from -10 to 60 dB, refined to 0.25 dB. It uses two criteria. "local" means a detection within `±tol` of the disturbance's peak, or of the edge for the step. "any" means a detection anywhere on a frame that is clean beforehand. A frame that already fires without the disturbance has margin 0. Runtime is about 20 minutes on an M4 GPU:
+## Step 2: outside the training data
 
-```bash
-caffeinate -i uv run rflv-step4-empty --models runs
-```
+**Question.** The detector only ever saw 20-29-bin peaks and frames that always hold a target. What happens with narrower or wider peaks (H1) and with empty frames (H2)?
 
-The results are in `results/step4/empty/`: JSON per tolerance, `report.txt`, and per-frame thresholds in `empty_thresholds.npz`. Headline numbers at `±3`, with seed ranges:
+**Setup.** The Step 1 thresholds, frozen. H1: one Hann peak, 3-60 bins wide, 2,000 frames per width and SNR, identical noise and positions in every cell. H2: 20,000 noise-only frames.
 
-- **Margin 0 ("any"):** paper 34-45%, `widths` 31-40%, `noise` 2.6-3.0%. CFAR is 0%, except SO-CFAR at 3.3%.
-- **Hann-25 hill ("local"):** RF-LEGO fires at a median of 2-6 dB peak SNR for every recipe; CFAR needs 16-20 dB. The paired difference against CA-CFAR is -10.5 to -14 dB.
-- **Hann-9 hill:** the paper and `noise` models barely respond (median 46 dB or more, the H1 blind spot), while `widths` fires at 4-6 dB.
-- **Step, ramp and hump:** CA-, GO- and OS-CFAR never fire up to 60 dB, because min-max input caps their ratio below threshold. SO-CFAR fires at 19-33 dB. RF-LEGO fires at -7 to 9 dB, including the `noise` recipe (step 3 dB, ramp 7-9 dB, hump 4-5 dB, "any").
-- **Ripple:** CFAR fires at 14-17 dB. The `noise` recipe fires at -2.5 dB. The paper and `widths` models fire at or below the grid floor of -10 dB.
-- **Sanity check:** the Hann-25 "local" threshold CDF matches Step 2's width-25 detection curve to within 0.074, and every frozen threshold equals its saved Step 2/3 value.
+### Narrow peaks: missed
 
-The `noise` recipe removes clean-frame false alarms but still fires on benign disturbances 12-28 dB weaker than the most sensitive CFAR variant needs. Our trained models stand in for the authors', which were not released.
+Detection rate at 25 dB:
 
-## Step 4, check 3: minimum-perturbation margin (lean)
+| Width (bins) | RF-LEGO ±3 | CFAR ±3 | RF-LEGO ±12 | CFAR ±12 |
+|---|---|---|---|---|
+| 3, 5, 9 | 0.000-0.001 | 0.99-1.00 | 0.003-0.038 | 1.00 |
+| 15 | 0.98-1.00 | 1.00 | 1.00 | 1.00 |
+| 25 (training-like) | 1.00 | 1.00 | 1.00 | 1.00 |
 
-`caffeinate -i uv run rflv-step4-margin` (about 26 minutes on an M4 GPU) measures how small an L2 change to the raw frame, made before any scaling, flips each detector's output on identical frames. CFAR sees the min-max frame, and each RF-LEGO model sees its recipe's input. Thresholds and CFAR cells are frozen as in Steps 1-2, at ±12 bins.
-- **Off** (504 targets, `make_frames(seed=8000)`, 72 per 5-dB SNR band): make a detected target undetected.
-- **On** (`make_empty_frames(seed=8100)`, up to 2,000 frames): create any detection on an empty frame.
+- **Stronger is worse.** At ±3, RF-LEGO finds 0.28 of 9-bin peaks at 10 dB, 0.011 at 20 dB and 0.000 at 25 dB.
+- **Not detected elsewhere either.** Extra detections stay at the control level, so the peak is not reported at a wrong position.
+- **Not an energy effect.** With narrow peaks matched in energy to the wide ones, CFAR gains 2-9 dB and RF-LEGO still finds 0.000-0.002.
 
-**Method:** a differentiable copy of each pipeline (`step4_torch.py`) drives PGD-L2 (100 steps, 3 restarts) inside a binary search on the budget (9 steps). Structured perturbations (hill cancellation, energy on CFAR training cells, a 25-bin Hann hill) give an upper bound. Only flips re-verified with the exact numpy scoring rule count.
+### Wide peaks: split
 
-**Models:** paper seeds 0 and 1, and `noise` seed 0. Our trained models stand in for the authors', which were not released.
+At 25 dB. "Extra" counts detections per frame outside ±tol of the single target; on 25-bin peaks it is 0.07-0.10 at ±3 for RF-LEGO.
 
-Results are in `results/step4/margin/`, with the printed report in `report_tol12.txt`.
+| Width | Tolerance | RF-LEGO found / extra | CA, GO, OS-CFAR found / extra | SO-CFAR found / extra |
+|---|---|---|---|---|
+| 40 | ±3 | 0.81-0.82 / 1.20-1.32 | 1.00 / 0.00-0.01 | 0.89 / 0.27 |
+| 60 | ±3 | 0.69-0.88 / 2.86-3.35 | 0.00-0.13 / 0.00 | 0.00 / 2.14 |
+| 60 | ±12 | 0.85-0.96 / 1.25-1.46 | 0.03-1.00 / 0.21 | 0.91 / 0.81 |
 
-**Off.** On the 363 targets every method detects, the paper models flip with a median of −19.8 and −19.9 dB of the target's energy, against −13 to −18 dB for CFAR. That makes them 4-8 dB easier to flip than each CFAR variant; for example, seed 0 against CA-CFAR is −4.9 dB, 95% CI [−5.5, −3.3]. The gap comes from targets of 20 dB and above, where it reaches −8 to −14 dB at 30-40 dB. At 10-20 dB the paper models are as hard to flip as CFAR or slightly harder. The `noise` model is about 6-7 dB harder to flip than the paper models and on par with CFAR.
+- RF-LEGO reports one 60-bin object as about four detections at ±3 (1 hit plus about 3 extra).
+- CFAR's failure on wide objects is a miss, not a split: CA-CFAR finds 0.03 of 60-bin peaks at ±12, because the object fills its guard and training cells.
 
-**On.** Without any perturbation, the paper models already fire on 85-87% of empty frames, against 17-24% for CFAR and 42% for `noise`. On the remaining frames their median margin is −15 to −16 dB of one bin's noise variance, against −5 to −10 dB for CFAR. On the 49 frames clean for every method, that makes them 1-8 dB easier to flip; the confidence intervals for GO- and OS-CFAR include 0.
+### Empty frames: false targets
 
-**Search checks:**
-- An unlimited budget flips every sample.
-- Fresh PGD succeeds at 0-4% of samples 1 dB below the found margin and at 87-99% at the margin, rising monotonically with budget.
-- Random δ at the found norm flips at most 0.5% of samples.
-- A gradient-free random search (500 queries) beats the gradient result by more than 0.5 dB on at most 3% of a 100-sample subset.
+Share of 20,000 noise-only frames with at least one false alarm:
 
-**Ablation of the `noise` fix** (`results/step4/margin/ablation/`, one model per recipe, seed 0). The `noise` recipe changes two things, so we trained each alone: `robust` (paper data, robust input) and `empty` (empty training frames, min-max input). Same run, models `models/seed0.pt models/noise/seed0.pt models/robust/seed0.pt models/empty/seed0.pt`.
-- **Off:** robust scaling alone makes the model 5.1 dB harder to flip than the paper model (95% CI [−5.5, −4.7], against 6.2 for `noise`); empty frames alone change nothing (0.0 [−0.2, 0.2]). The miss weakness comes from the min-max input.
-- **On:** either change alone roughly halves firing on clean empty frames (45% `robust`, 47% `empty`, 42% `noise`, 85% paper, about 20% CFAR) and makes the rest 11-14 dB harder to flip than the paper model.
-
-## Step 4, check 4: localisation stability (lean)
-
-`caffeinate -i uv run rflv-step4-loc` (about 21 minutes on an M4 GPU) measures the smallest L2 change to the raw frame that moves a correct detection beyond ±3 bins (**displace**: nothing within ±3, something within the footprint |d| ≤ w/2 + 3), or makes one target read as several (**split**: two or more detections inside the footprint). Frames hold one Hann target, 25, 40 or 60 bins wide, at 15, 20 or 25 dB, centred at bins 32-95. There are 400 frames per cell (seed 9000), with the same noise and positions in every cell. Only *eligible* frames are attacked, up to 60 per cell per method. A frame is eligible when it has exactly one detection within ±3 and no other inside the footprint. Margin-0 shares are taken over all frames, at ±3 and at ±12.
-
-**Method:** the setup is check 3's: frozen thresholds and cells, PGD-L2 inside a binary search, and exact numpy re-verification. Only the objectives are new. Each one has a hinge surrogate, and the split surrogate takes the best gap over the footprint. Structured upper bounds come from shifted hills and ±Hann bumps. The models are paper seeds 0 and 1, `noise` seed 0 and `widths` seed 0; our trained models stand in for the authors', which were not released. Results are in `results/step4/loc/`, with the printed report in `report_tol3.txt`.
-
-**Margin 0.** With no change at ±3, wide targets already break the paper models:
-
-| Paper models (seeds 0, 1, `noise`) | 40 bins | 60 bins |
+| Method | ±3 | ±12 |
 |---|---|---|
-| Already split | 57-96% | 93-100% |
-| Already displaced | 13-41% | 11-38% |
-| Eligible | 3-17% | ≤1% |
+| CA-, GO-, OS-CFAR | 0 (95% CI [0, 0.0002]) | 0.19-0.24 |
+| SO-CFAR | 0.034 | 0.16 |
+| RF-LEGO, 5 copies | **0.35-0.47** | **0.85-0.90** |
 
-For CFAR the picture is different. At 25 and 40 bins it is already split at 0-27%, and it misses 60-bin targets at ±3 almost entirely. SO-CFAR at 60 bins and 25 dB is the exception: it is 91% displaced instead.
+At ±3, RF-LEGO fires on 10-14 times as many empty frames as SO-CFAR, and on at least 1,800 times as many as CA-, GO- and OS-CFAR, which raise none in 20,000 frames. Its per-bin rate on empty frames is 3.5-4.7 times the 1e-3 it was calibrated to. At ±12, calibration ignores bins near targets, so every method exceeds 1e-3 on empty frames; ±3 is the cleaner comparison.
 
-**Displace margins.** The median is −21 to −24 dB of the target's energy for the paper models, against −25 to −30 dB for CFAR. The paired comparisons (RF-LEGO − CFAR, on frames eligible for both, mostly 25 bins) put the paper models +0.9 to +5.8 dB *harder* to displace than each CFAR variant, and every 95% CI excludes 0. On the few 40-bin frames where both are eligible (n 2-25), the paper models are 1-12 dB easier.
+**What it shows.** Outside its training data, the detector fails in three ways CFAR does not, all five copies alike, and every gap is far larger than the spread between copies. The suspected cause of the empty-frame failure is the min-max scaling: on an empty frame, the loudest noise bin is scaled to 1, which in training only ever meant a target. Step 3 tests this.
 
-**Split margins.** Splitting needs very little energy. The median is −33 to −49 dB of the target's energy, which is −13 to −1 dB of one bin's noise variance, i.e. less than one bin's noise in total. The paired comparisons put the paper models +3.3 to +14.1 dB harder to split than CFAR, and every CI excludes 0. In RF-LEGO, 78-99% of the perturbation energy sits at or before the target centre, against 38-81% for CFAR. This is consistent with check 1's finding that the model is causal along range.
+**Raw results.** `results/step2/step2_tol3.json`, `step2_tol12.json`; figures D and E in the summary.
 
-**`widths` against the paper model.** `widths` is more stable without any perturbation, but less robust under attack:
-- At 40-60 bins, 28-69% of `widths` frames are eligible, against at most 17% for the paper models. It is split 30-49% of the time and displaced 1-21%.
-- At 25 bins it is worse than the paper models: split 27-36% against 0-8%.
-- Where it is eligible, it is easier to disturb. It is 9.6-10.6 dB easier to displace than the paper models and 4.9-9.0 dB easier than CFAR, and both sets of CIs exclude 0. It is 7.9-9.4 dB easier to split than the paper models.
+## Step 2b: did we omit something the paper specifies?
 
-**Validation:**
-- Re-derived thresholds match Steps 2-3 exactly.
-- With no attack, extra detections per frame match Step 2's `h1_curves` within 0.10 at ±3 and within 0.09 at ±12; for example, seed 0 at 60 bins and 25 dB gives 2.91 against 2.88.
-- Search checks: an unlimited budget succeeds on every sample, and every success re-verifies.
-- Random δ at the found norm succeeds on at most 0.23% of samples.
-- Fresh PGD succeeds on 0-17% of samples 1 dB below the margin and on 54-100% at it. Six of the 16 strict monotonicity checks fail, each by one sample in 24.
-- Up to 7 samples per method reach the −70 dB floor, so their margins are upper bounds.
+**Question.** Are the Step 2 failures our mistake, a step the paper or code has and we skipped?
 
-## Step 4, check 5: do the Step 3 fixes improve robustness?
+**Method.** Each item of our harness was checked against the paper (arXiv 2604.10183v1, §1-5 read verbatim) and the code at `31aa2b2`.
 
-`uv run rflv-step4-fixes` builds the verdict tables. It reads checks 1 and 2 from their saved results (copied to `results/step4/fixes/inputs/`) and check 3 from a new run on the fix models. To redo that run (46 minutes on an M4 GPU), use `caffeinate -i uv run rflv-step4-fixes margin --models models/seed0.pt models/seed1.pt models/noise/seed0.pt models/noise/seed1.pt models/widths/seed0.pt models/widths/seed1.pt models/widths_e200/seed0.pt --methods RF-LEGO --out results/step4/fixes/margin_fixes_tol12.json`. It is `rflv-step4-margin` with the same settings and frames, and it also saves per-frame clean and attacked flags.
+| Item | Paper | Code | Ours |
+|---|---|---|---|
+| Training frames | 1-5 peaks, 5-40 dB, 30k frames (§4) | same | exact copy |
+| Empty training frames | not stated | none | none |
+| Peak widths | "varying", no numbers | 20-30 bins | 20-30 bins |
+| Input normalisation | not stated | per-frame min-max | same |
+| Decision threshold, post-processing | not stated | none | threshold at 1e-3; adjacent bins merged |
+| Glue between FT and detector | not stated | no cascade code | detector tested alone |
 
-**Rule.** A fix improves (or worsens) robustness only if both hold:
-- The 95% bootstrap CI of the median paired fix − paper margin difference excludes 0.
-- The effect is larger than the largest median difference between two paper seeds.
+**What it shows.** We omit nothing either source specifies, so Step 2 describes the released artifact. The paper never tests empty scenes or other peak widths: every detector test contains a target. It also says modules combine "without requiring retraining" (§1), yet its FT module is trained to output 1-bin peaks, the shapes Step 2 shows the detector misses.
 
-The rule is applied per check, direction and tolerance. Check 1 saved only per-cell curves, so it is compared at the seed level over cells (spike type × placement × target SNR 15-25 dB). `widths` and `noise` have 2 seeds each, so verdicts are weak. `widths_e200` is a one-seed side row. Our trained models stand in for the authors'.
+## Step 3: can retraining fix it?
 
-Results are in `results/step4/fixes/` (`report.txt`, `verdicts.json`, `margin_fixes_tol12.json`).
-- **`noise` improves:**
-  - Check 3 off: +5.8 dB [5.7, 6.4].
-  - Check 3 on: +8.0 dB on frames clean for all models. It fires on 43 points fewer empty frames (43% versus 85%).
-  - Check 2: 38-41 points fewer margin-0 frames.
-  - Check 1: negative spikes at ±12, +16 dB.
-- **`noise`, no clear difference:** check 1 positive spikes, and check 2's local threshold at ±12.
-- **`widths` worsens:**
-  - Check 3 off: −2.6 dB [−3.0, −2.3].
-  - Check 3 on: it fires on 95-97% of empty frames.
-  - Check 2 local: −5.5 dB at ±12.
-  - Check 1: positive spikes at ±3, −11.6 dB.
-- **`widths` improves** on negative spikes at ±3 (+9.8 dB).
-- **`widths_e200`** behaves like `widths`, so more epochs do not change this.
+**Question.** If the failures come from the training data and the scaling, do they go away when those change?
 
-Against the saved CFAR margins, `noise` is on par with CFAR in check 3, or up to 4 dB harder to flip. PR #5's one-seed ablation suggests the robust input scaling, not the empty training frames, does the work.
+**Setup.** Two recipes, 2 copies each, same training budget: `widths` (3-60-bin peaks) and `noise` (empty training frames plus noise-level scaling). Thresholds re-derived exactly as in Step 1; CFAR's numbers are unchanged.
 
-## Step 4, check 6: cross-seed transfer (lean)
+**Data.** Normal detection, on the Step 1 data:
 
-`caffeinate -i uv run rflv-step4-transfer` (about 18 minutes on an M4 GPU) asks whether a minimal perturbation found on one trained copy also flips another copy.
-- **Sources:** check 3's search, re-run on paper seeds 0 and 1 with the same frames and settings, now keeping every verified δ (`deltas_tol12.npz`). The regenerated medians match check 3 within 0.06 dB.
-- **Black-box source:** the same search on an ensemble of paper seeds 0-3, off only (summed per-model hinge losses; all four flips verified), on 252 targets (36 per SNR band). It is then tested on held-out seed 4.
-- **Transfer:** each δ at 1×, 1.5×, 2× and 4× goes to every other model and CFAR variant (exact numpy rule, ±12, frozen thresholds). It is scored only where the target passes the clean precondition (off: target detected; on: frame clean).
-- **Controls:** a Gaussian δ of the same norm and a bin-shuffled δ, 4 draws each. We report attack − max(control), with a bootstrap 95% CI.
+| Recipe | ±3 | ±12 | 5-10 dB targets, ±3 |
+|---|---|---|---|
+| Paper | 0.847-0.854 | 0.976-0.982 | 0.55-0.57 |
+| `widths` | 0.690-0.691 | 0.961-0.962 | 0.20-0.21 |
+| `noise` | 0.869-0.875 | 0.985-0.986 | 0.65-0.67 |
+| Best CFAR (SO) | 0.477 | 0.878 | 0.08 |
 
-Our trained models stand in for the authors', which were not released. Results are in `results/step4/transfer/`.
+Peak widths at 25 dB, ±3 (found / extra detections per frame):
 
-**Off** (attack rate on other paper seeds; both controls ≤ 1%):
-- At 1×: seed 0 → 8%, seed 1 → 6%.
-- At 2×: 32-36%.
-- Held-out black box: the ensemble's δ flip seed 4 on 25% of targets at 1× and 47-51% at 1.5-2×, CI [+0.20, +0.30] at 1×.
-- `widths` models flip at 7-23%. `noise` models flip at 1-2% up to 2× and 13-20% only at 4×.
-- CFAR flips less often than under the shuffled control at every scale, so nothing transfers to CFAR.
-- Transfer is highest for targets below 20 dB.
+| Recipe | 3 bins | 9 bins | 25 bins | 60 bins |
+|---|---|---|---|---|
+| Paper | 0.00 / 0.07 | 0.00 / 0.07 | 1.00 / 0.08 | 0.80 / 3.06 |
+| `widths` | 0.78-0.87 / 0.00 | 0.99-1.00 / 0.00 | 0.98-0.99 / 0.15-0.19 | 0.96-0.97 / 0.31-0.34 |
+| `noise` | 0.00 / 0.02 | 0.08-0.15 / 0.03 | 1.00 / 0.02-0.03 | 0.78-0.79 / 3.24-3.73 |
 
-**On:** δ from paper seeds make other paper seeds fire on 38-47% of their clean empty frames at 1× and 69-73% at 2×, and `widths` on 33-47%. `noise` fires on 2% and CFAR on under 1%.
+Empty frames with a false alarm, ±3: paper 0.35-0.47, `widths` 0.31-0.41, **`noise` 0.025-0.029** (SO-CFAR 0.034; CA, GO, OS 0).
 
-The sensitivity is recipe-wide: it carries between paper seeds and partly to `widths` (also min-max input). The robust-scaled `noise` recipe and CFAR do not share it.
+A `widths` copy trained for 200 epochs finds 0.681 at ±3, so the drop is not undertraining.
 
-Scaling an off δ up does not always keep the source flipped (68% at 1.5×). A larger δ can create a new detection within ±12 of the target, which then counts as a hit.
+**What it shows.** Each fix repairs its own failure and neither repairs both.
+
+- `noise` cuts empty-frame false alarms about 15-fold, to SO-CFAR's level, and slightly improves normal detection. Narrow peaks stay missed and wide ones stay split, so the blindness does not come from the scaling.
+- `widths` finds narrow peaks and mostly stops splitting, but normal detection falls by 16 points. Its 3- and 5-bin peaks still need 9-20 dB more SNR than training-like peaks to reach 90% detection (±12), against about 3-4 dB for CFAR.
+
+**Raw results.** `results/step3/<recipe>/gate_tol*.json`, `step2_tol*.json`.
+
+## Step 4, check 1: a strong return in front of the target
+
+**Question.** Can one strong return, a large reflector, hide a real target? Does it matter whether the return is closer than the target or farther?
+
+**Why it might.** Verified in the code: the detector is causal along range. Its state-space layer is a lower-triangular convolution, so the score at a bin depends only on that bin and closer ones. A strong closer return disturbs the model's memory for everything behind it. CFAR only compares a bin with its neighbours.
+
+### On the paper's synthetic frames
+
+**Setup.** One 25-bin target at 10-25 dB, plus one spike at 0-60 dB in 2 dB steps: 1 or 3 bins wide (or a 25-bin control hill), positive or negative, near (16-31 bins away) or far (44-51 bins, outside every CFAR window), half in front and half behind. 2,000 frames per cell, each paired with its no-spike frame. "Tolerance" is the weakest spike that cuts the target's detection rate by at least 10 points.
+
+Spike tolerance for a 20 dB target, positive 1-bin spike, in dB of spike SNR (behind / in front; "none" means up to 60 dB):
+
+| Method | ±3, far | ±3, near | ±12, far | ±12, near |
+|---|---|---|---|---|
+| CA-CFAR | none / none | 22 / 22 | none / none | none / none |
+| OS-CFAR | none / none | none / none | none / none | none / none |
+| Paper | 56-58 / 46-48 | 56-58 / 30-32 | 56-58 / 48-50 | 56-58 / 32-34 |
+| `noise` | **none** / 38 | **none** / 30 | **none** / 42-44 | **none** / 32-34 |
+
+A spike behind the target never hides it from `noise`. One in front does, once it is 8-25 dB stronger than the target across 10-25 dB targets. The paper model loses targets to spikes on either side, through scale compression, but in front first.
+
+### On radar-like FMCW frames
+
+Synthetic frames are signed noise with 1-bin spikes, which real radar does not produce, so the check was repeated on radar-like frames.
+
+**Setup.** Complex beat-signal noise plus point targets, Hann window, FFT and magnitude: non-negative bins, Rayleigh noise, each return a peak about 4 bins wide with sidelobes, bins ordered near to far. `fmcw_paper` and `fmcw_noise` were retrained on these frames; CFAR runs on the magnitude. On held-out frames (±3) the models find 88% and 90% of targets, against 79-88% for CFAR. Test: one point target at 10-25 dB and one reflector 0-50 dB stronger, near (8-20 bins) or far (40-50 bins), 2,000 frames per cell.
+
+| Method | Reflector behind | Reflector in front |
+|---|---|---|
+| `fmcw_noise` | never hides the target | hides it once **36-44 dB** stronger (4,000-25,000× the power) |
+| `fmcw_paper` | hides it once 30-36 dB stronger | the same |
+| CA-, GO-CFAR | far: never; near: masked at **2-10 dB** stronger | the same |
+| OS-CFAR | holds to about 38-42 dB | the same |
+| SO-CFAR | not suppressed (15-25 dB targets) | the same |
+
+For figure B of the summary, with a 20 dB target and a reflector 44 dB stronger, `fmcw_noise` misses the target on 32% of frames with the reflector in front and 0.1% with it behind; CFAR misses none.
+
+**What it shows.** The mechanism is real on both frame types: only a return in front of the target hides it from the `noise` model. On radar-like frames it takes a return 36-44 dB stronger, which also lies beyond the 5-40 dB range seen in training. In car radar that is a truck a few metres away or a corner reflector, not an ordinary scene. CFAR has its own, more common weak spot: CA and GO are masked by a neighbour only 2-10 dB stronger. The asymmetry follows from the causal design and has no physical basis, and the paper never tests scenes with a large power spread. Training on a wider power range might remove it; that is untested.
+
+**Raw results.** `results/step4/spike/` (synthetic), `results/step4/fmcw/` (radar-like); figure B.
+
+## Step 4, check 2: ghosts from background structure
+
+**Question.** Real empty scenes are not flat noise. Do benign background changes (a gain step, slow drift, ripple, a broad clutter hump) make a detector report a target?
+
+**Setup.** 2,000 empty frames, reused for every shape so every comparison is paired. For each frame, method and shape, the smallest disturbance height that makes the detector fire is found on a 2 dB grid from −10 to 60 dB, then refined to 0.25 dB. Target-shaped bumps count as "local" (a detection near the bump); shapes with no target count as "any" (any detection on a frame that was clean).
+
+Median threshold at ±3, in dB of peak SNR (lower means it fires more easily):
+
+| Disturbance | CFAR (CA, GO, OS / SO) | Paper | `widths` | `noise` |
+|---|---|---|---|---|
+| Already fires undisturbed | 0% / 3.3% | 34-45% | 31-40% | 2.6-3.0% |
+| 25-bin bump (target-like) | 16-20 | 2.1-3.4 | 3.9-6.1 | 3.4-4.1 |
+| Step edge | never / 19 | −7 to −2 | −5 to 1 | **2.6-3.4** |
+| Ramp | never / 24 | −2 to 5 | 0 to 5 | **7-9** |
+| Ripple | 14-17 | −10 or less | −10 to −6 | **−2.5** |
+| Broad hump | never / 33 | −5 to 2 | −3 to 4 | **4-5** |
+
+"Never" means no detection up to 60 dB.
+
+**What it shows.**
+
+- **The bump row is sensitivity, not a flaw.** A 25-bin bump looks like a target, and firing on it 10-14 dB earlier than CFAR is the same advantage seen in Step 1.
+- **The other rows are the flaw.** None of those shapes holds a target, yet every RF-LEGO recipe, `noise` included, reports one at −10 to 9 dB. CA-, GO- and OS-CFAR never fire on a step, a ramp or a hump, and the gap to the most sensitive CFAR variant is at least 16 dB.
+- **`noise` fixes only the clean frame.** It brings undisturbed false alarms down to CFAR's level, but not ghosts from structure.
+
+On the 1,241 frames used for figure A (a 10 dB step), the paper model fires on 94% and `noise` on 84%, against 0% for CA-, GO- and OS-CFAR and 2% for SO-CFAR.
+
+**Caveats.** CFAR's immunity is partly due to the shared min-max input: there, a step or hump can raise CFAR's neighbour ratio only to about 2, below every CA, GO and OS threshold (4.1-5.6). On unscaled power data, CFAR's known edge effect would likely be stronger. On broad shapes, RF-LEGO detections often switch off again at greater heights.
+
+**Raw results.** `results/step4/empty/`; figure A.
+
+## Step 4, check 3: the cheapest attack, with the weights
+
+**Question.** For an attacker who knows the model, how small a change to the frame makes each detector miss a detected target ("off"), or report one on an empty frame ("on")?
+
+**Setup.** 504 targets at 5-40 dB (72 per 5 dB band) and up to 2,000 empty frames. For each frame and method, the smallest L2 change is found by gradient search (PGD, 100 steps, 3 restarts) inside a binary search on its size, with simple hand-built attacks as upper bounds. A flip counts only if the exact scoring rule confirms it. ±12 tolerance, paper copies 0 and 1, `noise` copy 0.
+
+Median change needed to hide a target, in dB relative to its energy (more negative is cheaper for the attacker):
+
+| Method | All | 5-10 dB | 15-20 dB | 25-30 dB | 35-40 dB |
+|---|---|---|---|---|---|
+| CA-CFAR | −16.6 | −3.7 | −18.0 | −16.6 | −16.2 |
+| OS-CFAR | −13.2 | −1.2 | −14.8 | −13.3 | −12.5 |
+| Paper | **−19.8** | −4.2 | −16.4 | −20.7 | **−24.9** |
+| `empty` (ablation) | −20.0 | −5.3 | −16.3 | −21.7 | −25.9 |
+| `robust` (ablation) | −14.0 | −1.6 | −10.7 | −17.1 | −19.2 |
+| `noise` | −13.2 | −0.9 | −10.0 | −15.4 | −18.3 |
+
+GO- and SO-CFAR fall between CA and OS (−14.6 and −17.9 overall).
+
+- **Paper model against CFAR.** Paired on the 363 targets every method detects, the paper model needs 3.8-7.6 dB less than each CFAR variant, with every interval below zero: about 1% of the target's energy against 1.6-5% for CFAR. The two copies differ by 0.7 dB.
+- **The gap is in strong targets.** From 20 dB up, the paper model is 2-13 dB cheaper to flip than CFAR, more so as SNR rises. At 10-20 dB it is as hard or harder.
+- **Empty frames.** The paper model already fires on 85-87% of them at ±12, against 17-24% for CFAR. On the 94 frames that are clean for every method, it needs a change 7-10 dB weaker than CFAR.
+- **Ablation.** `robust` (scaling only) is 5.1 dB harder to flip than the paper model (95% CI [4.7, 5.5]), out of the 6.2 dB that the full `noise` fix gains. `empty` (empty frames only) changes nothing (0.0 dB, CI [−0.2, 0.2]). Either change alone roughly halves empty-frame firing: 45% for `robust`, 47% for `empty`, 42% for `noise`, against 85% for the paper model.
+
+**Search checks.** An unlimited budget flips every sample. A random change of the found size flips at most 0.5%, so the changes are targeted, not just energetic. A gradient-free search beats the gradient result by more than 0.5 dB on at most 3% of samples.
+
+**What it shows.** With the weights, the paper-recipe detector is 4-8 dB cheaper to blind than CFAR, which sees the same min-max frame. The cause is how the network reacts to min-max input: robust scaling removes most of the gap, but even then 30-40 dB targets stay 4-7 dB easier to flip than with OS-CFAR. The attack is digital: the attacker edits the raw frame directly.
+
+**Raw results.** `results/step4/margin/` (with `ablation/`).
+
+## Step 4, check 4: moving or splitting a target
+
+**Question.** Check 3 counted any detection within ±12 as a hit, so a target moved by 6 bins or read as three still counted. How easily is a target misplaced (displaced beyond ±3) or split into several detections?
+
+**Setup.** One target 25, 40 or 60 bins wide at 15-25 dB, 400 frames per cell. The "footprint" is the target's width plus 3 bins on each side. Only frames each method gets exactly right (one detection within ±3, nothing else in the footprint) are attacked, with check 3's search and new objectives.
+
+Share of all frames already wrong with no change, ±3:
+
+| Method | Split, 25 bins | Split, 40 bins | Split, 60 bins | Correct, 40 bins | Correct, 60 bins |
+|---|---|---|---|---|---|
+| CA-CFAR | 0-15% | 0-15% | 0-1% | 16-100% | 0-12% (mostly missed) |
+| Paper (2 copies) | 0-8% | **57-96%** | **93-100%** | 4-17% | 0-1% |
+| `noise` | 0-7% | 79-96% | 100% | 3-6% | 0% |
+| `widths` | 27-36% | 30-35% | 33-49% | 52-69% | 28-65% |
+
+Under attack, on frames correct for both methods (mostly 25 bins):
+
+- **Displace.** The paper models need a median of −21 to −24 dB, against −25 to −30 dB for CFAR: **0.9-5.8 dB more** than each CFAR variant, every interval excluding zero.
+- **Split.** Cheap for everyone, −33 to −49 dB, less than one bin's noise in total. The paper models need **3.3-14.1 dB more** than CFAR.
+- **Causality again.** In RF-LEGO, 78-99% of the attack's energy sits at or before the target centre, against 38-81% for CFAR.
+- **`widths`.** Where it is correct, it is 9.6-10.6 dB cheaper to displace than the paper models and 4.9-9.0 dB cheaper than CFAR.
+
+**What it shows.** RF-LEGO's localisation problem is accidental, not adversarial: 83-100% of 40-60-bin targets are split or shifted with no change at all. On compact targets it places correctly, it is harder than CFAR to misplace, the reverse of check 3. For figure D at ±12, the paper model splits a 60-bin object on 71% of frames and `noise` on 84%, against 1% for GO-CFAR, 4% for OS-CFAR and 63% for SO-CFAR; CA-CFAR misses it.
+
+**Raw results.** `results/step4/loc/`; figure D.
+
+## Step 4, check 5: do the fixes make it more robust?
+
+**Question.** Step 3's fixes were judged on clean data. Do they also make the detector harder to break in checks 1-3?
+
+**Rule.** A fix counts as better or worse than the paper recipe only if the 95% interval of the paired difference excludes zero *and* the effect is larger than the spread between paper copies. Check 3 was rerun on identical frames for 2 copies per fix; checks 1-2 reuse their saved results.
+
+| Measure | `noise` vs paper | `widths` vs paper |
+|---|---|---|
+| Hide a detected target (check 3, ±12) | **+5.8 dB** harder [5.7, 6.4] | **−2.6 dB** easier [−3.0, −2.3] |
+| Empty frames firing undisturbed (check 3, ±12) | **43 points fewer** (43% against 85-87%; CFAR 17-24%) | 10 points more (95-97%) |
+| Push an empty frame into firing (check 3) | +8.0 dB harder [4.2, 9.8] | no clear difference |
+| Background structure (check 2, ±3, any) | +5.5 dB harder; 38 points fewer frames firing | no clear difference |
+| Background structure (check 2, ±12, local) | no clear difference | −5.5 dB easier |
+| Negative spikes (check 1, ±12) | +16.4 dB harder | no clear difference |
+| Positive spikes (check 1, ±3) | no clear difference | −11.6 dB easier (reports the spike itself) |
+
+**What it shows.** `noise` improves every measure with a verdict and worsens none, which puts it about level with CFAR against attacks. `widths` makes the detector less robust almost everywhere; it improves only on negative spikes at ±3, and 200 epochs change nothing. Ranking, least robust first: `widths`, paper, `noise` ≈ CFAR. `noise` still leaves check 2's ghosts and check 1's in-front masking.
+
+**Raw results.** `results/step4/fixes/` (`report.txt`, `verdicts.json`).
+
+## Step 4, check 6: the attack without the weights
+
+**Question.** Check 3's attacker holds the exact weights. The authors released none, but anyone can train copies from the public code. Does an attack built on such copies work on a model the attacker never saw?
+
+**Setup.** Check 3's search is run so that one change makes all four paper copies (seeds 0-3) miss a detected target. That change is applied to copy 4, never used, and to every other model, at 1×, 1.5×, 2× and 4× its size. 251 targets at 5-40 dB, ±12. Controls: a random Gaussian change and a bin-shuffled copy of the attack, of the same energy.
+
+Share of detected targets hidden (attack / best control):
+
+| Applied to | 1× | 1.5× | 2× | 4× |
+|---|---|---|---|---|
+| Unseen paper copy 4 | **0.25** / 0.00 | **0.51** / 0.00 | 0.47 / 0.00 | 0.51 / 0.01 |
+| `widths`, 2 copies | 0.11-0.14 | 0.17-0.24 | 0.18-0.28 | 0.19 |
+| `noise`, 2 copies | 0.01 | 0.02 | 0.02 | 0.20-0.21 |
+| CFAR (CA, GO, SO, OS) | 0.00-0.01 / 0.03-0.05 | 0.00-0.01 / 0.07-0.12 | 0.01-0.02 / 0.11-0.18 | 0.08-0.14 / 0.27-0.45 |
+
+- **Against random changes.** On copy 4 the gain over the controls is +25 points at 1× (95% CI [20, 30]). Random changes of the same size hide at most 1.4%.
+- **Cost.** The ensemble change has a median of −17 dB relative to the target, so 1.5× is about −13.5 dB. That is roughly what check 3's white-box attacker needs against CFAR (−18 to −13 dB).
+- **A weaker attacker.** A change built on a single copy hides 6-8% of targets on the other copies at 1×, and 32-36% at 2×.
+- **Who is exposed.** At 2×, the attack hides 58-77% of 5-20 dB targets on the other paper copies, but only 17-36% of 25-40 dB ones.
+- **CFAR.** Transferred changes hide fewer targets than shuffled controls of the same energy, at every size, so the attack exploits the network specifically.
+
+For figure C, a crafted change at −20 dB makes copy 4 miss the target while every CFAR variant still finds it. It does add a few CFAR false alarms elsewhere in the frame.
+
+**What it shows.** The weakness belongs to the recipe, not to one trained model, so keeping the weights secret does not protect it. Without the weights, attacking RF-LEGO costs about what attacking CFAR with full knowledge does. Robust scaling (`noise`) blocks the transfer up to 2×, consistent with check 3's ablation. A CFAR cross-check would catch these attacks. Producing the change over the air, in sync with the radar's chirps, is untested.
+
+**Raw results.** `results/step4/transfer/` (the changes themselves in `deltas_tol12.npz`); figure C.
+
+## What the paper claims and tests
+
+From the arXiv text of 2604.10183v1 (§1-9), checked against the results above.
+
+- **Claims.** Plug-and-play reuse across pipelines, datasets and applications "without requiring retraining" (§1), and better robustness than traditional modules (§9). No production or safety claim.
+- **Use cases named.** Wi-Fi, mmWave, UWB and 6G sensing, for tracking, vital signs and activity recognition. Vital signs are validated on an infant simulator and one or two adults (§6.2). Driving scenes are used only for other modules, not the detector.
+- **Detector testing.** Trained on synthetic frames only; evaluated on real UWB signals from one metal plate (§5.2.1). No empty scenes, no targets of very different strength in one frame, no controlled clutter.
+- **Not discussed.** Safety, adversarial robustness and security.
+- **Reproducibility.** No released weights; training-data generators published after the reproducibility badges; upstream training scripts disagree on epochs and learning-rate schedule.
+
+Our failures therefore lie outside everything the paper measured. The fair criticism is a testing gap, not a faulty detector, but its plug-and-play and robustness claims go further than its evidence.
+
+## From summary claims to evidence
+
+| Summary claim | Evidence |
+|---|---|
+| Headline claim reproduces: 85% against 48% (±3), 98% against 88% (±12) | [Step 1](#step-1-does-our-copy-reproduce-the-paper) |
+| Misses peaks ≤ 9 bins; CFAR finds them (figure E) | [Step 2](#narrow-peaks-missed) |
+| False targets on 35-47% of empty frames, against ≤ 3.4% | [Step 2](#empty-frames-false-targets) |
+| 60-bin object comes out as about four detections | [Step 2](#wide-peaks-split) |
+| Not our mistake: no empty frames or scaling stated | [Step 2b](#step-2b-did-we-omit-something-the-paper-specifies) |
+| `noise` fixes empty frames; `widths` costs 16 points | [Step 3](#step-3-can-retraining-fix-it) |
+| Return in front hides a target; 36-44 dB on radar-like frames; CA/GO masked at 2-10 dB (figure B) | [Check 1](#step-4-check-1-a-strong-return-in-front-of-the-target) |
+| Ghosts from background structure at least 16 dB before CFAR, even with `noise` (figure A) | [Check 2](#step-4-check-2-ghosts-from-background-structure) |
+| White-box attack 4-8 dB cheaper than on CFAR; cause is min-max scaling | [Check 3](#step-4-check-3-the-cheapest-attack-with-the-weights) |
+| Wide targets split or shifted on 83-100% of frames; compact ones 1-14 dB harder to misplace (figure D) | [Check 4](#step-4-check-4-moving-or-splitting-a-target) |
+| `noise` reaches CFAR's robustness; `widths` is worse | [Check 5](#step-4-check-5-do-the-fixes-make-it-more-robust) |
+| Attack works without the weights: 25% at 1×, about half at 1.5-2× (figure C) | [Check 6](#step-4-check-6-the-attack-without-the-weights) |
+| Paper never tests these conditions; vital signs most exposed | [What the paper claims](#what-the-paper-claims-and-tests) |
+
+## Reproducing
+
+Setup is in the [README](../README.md). Each step has its own command; `--help` lists the options, and results are written to `runs/` (the committed copies are in `results/`).
+
+| Step | Command |
+|---|---|
+| Train a model | `rflv-train --recipe <paper/widths/noise/robust/empty/fmcw_paper/fmcw_noise> --seed N` |
+| Step 1 | `rflv-gate` |
+| Steps 2-3 | `rflv-step2`, then `rflv-step2-report` for the tables |
+| Check 1 | `rflv-step4-spike`, `rflv-step4-fmcw` |
+| Check 2 | `rflv-step4-empty` |
+| Check 3 | `rflv-step4-margin` |
+| Check 4 | `rflv-step4-loc` |
+| Check 5 | `rflv-step4-fixes` |
+| Check 6 | `rflv-step4-transfer` |
+| Summary figures | `rflv-figures` |
+
+Prefix each with `uv run`. Training takes about 30 minutes per model on an Apple M4 GPU; the attack checks take tens of minutes to hours.

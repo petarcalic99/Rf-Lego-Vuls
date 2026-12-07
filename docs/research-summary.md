@@ -1,6 +1,6 @@
 # Is the RF-LEGO detector more fragile than CFAR?
 
-A summary of the robustness study in this repository. Design, commands and numbers for each step are in [experiments.md](experiments.md), and raw results are in [`results/`](../results/).
+A summary of the robustness study in this repository. The data behind every claim are in [experiments.md](experiments.md), and raw results are in [`results/`](../results/).
 
 ## 1. Context
 
