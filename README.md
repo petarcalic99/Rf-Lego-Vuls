@@ -26,6 +26,25 @@ This repository tests whether the learned target detector from [RF-LEGO](https:/
 
 The `noise` fix closes the attack gap and the clean-frame false alarms, but not the other weaknesses.
 
+## Conclusions
+
+The weaknesses have two sources:
+
+- **Input scaling.** Per-frame min-max scaling was a poor choice for robustness, though not for normal detection. It causes most of the attack weakness: dividing by a noise estimate instead closes 5.1 of the 6.2 dB attack gap and halves false alarms on empty frames. Even with that fix, strong targets stay 4-7 dB easier to hide than with OS-CFAR.
+- **Incomplete training data.** The model only saw clean, bell-shaped peaks in plain noise. That is why it creates ghosts from clutter, loses targets behind strong returns in front and splits large objects. Fixing this is not just a matter of adding more varied data: training on wider peaks fixed narrow peaks but made everything else worse. It needs deliberate, clutter-aware training.
+
+We never changed the architecture, so we cannot say whether the model itself also limits what it can learn. Until these are fixed, the detector should run only behind a CFAR cross-check, and it should be validated on recorded radar data.
+
+## Follow-up study: are these mistakes specific to this paper or systemic?
+
+This study looked at one paper. The next question is whether the same choices are common across learned radar detection:
+
+- **Literature review.** Survey learned detectors and CFAR replacements in radar and RF sensing papers. Record for each how it scales input (min-max, noise-level or none), what it trains on (synthetic peaks, clutter, empty scenes, recorded data), and whether it reports false alarms on empty or cluttered scenes, strong in-front returns, extended targets, or adversarial robustness.
+- **Industry review.** Check what deployed and open-source radar stacks do, such as automotive, mmWave sensing kits and open radar toolchains. Do they use learned detection at all, gate it with CFAR, or rely on CFAR alone?
+- **Targeted retests.** For a few representative open-source detectors, rerun the cheapest checks from this repository: empty frames with background structure, a strong return in front, and the attack margin against CFAR.
+
+If most papers share min-max scaling and clean synthetic training, these weaknesses are systemic. If not, they are specific to RF-LEGO.
+
 ## Layout
 
 | Path | Contents |
