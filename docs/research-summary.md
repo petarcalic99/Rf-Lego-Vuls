@@ -1,6 +1,6 @@
 # Is the RF-LEGO detector more fragile than CFAR?
 
-A summary of the robustness study in this repository. Details and commands for each step are in the [README](../README.md), and raw results are in [`results/`](../results/).
+A summary of the robustness study in this repository. Design, commands and numbers for each step are in [experiments.md](experiments.md), and raw results are in [`results/`](../results/).
 
 ## 1. Context
 
@@ -74,83 +74,45 @@ Each check probes one kind of brittleness. Where possible it runs on the paper m
 | 5 | Do the Step 3 fixes help robustness? | `noise` brings attack resistance to CFAR's level, and nothing gets worse. `widths` makes the detector less robust almost everywhere. |
 | 6 | Does the attack need the model's weights? | No. An attacker trains copies from the public code and attacks those. On an unseen copy, the attack hides 25% of targets at the same energy and about half at 1.5-2×. That costs roughly what attacking CFAR with full knowledge does. It barely works on `noise` and not on CFAR. |
 
-## 5. Sketches: where the learned detector breaks and CFAR does not
+## 5. Examples: where the learned detector breaks and CFAR does not
 
-These are simplified range profiles: distance runs left to right (near to far), height is received power, `~` is noise and `^` marks a reported detection.
+Each figure is one real frame, scored by our committed models and by CFAR at their frozen thresholds; `uv run rflv-figures` redraws them. The top panel is the received signal across range, near to far. Below it, each row is one detector, and a triangle marks each object it reports. The grey band is where a report counts as finding the target. Each frame is the first that shows the behaviour, and the caption gives how often that happens over all frames of the same kind (counts in [`figures/figures.json`](figures/figures.json)).
 
-### A. Ghost target from a gain step or clutter edge (accidental, check 2)
+### A. Ghost target from a gain step (accidental, check 2)
 
-```text
-power
-  |                         ______________________   receiver gain steps up,
-  |                        |~~~~~~~~~~~~~~~~~~~~~~   or the edge of rain or ground clutter
-  |~~~~~~~~~~~~~~~~~~~~~~~~|
-  +------------------------+---------------------->  range
-  LEGO:                    ^                         "object here"
-  CFAR:                                              nothing (an edge is not a peak)
-```
+![A gain step on an empty frame: both RF-LEGO models report objects at the edge, no CFAR variant does](figures/a_step_ghost.svg)
 
-The learned detector has only ever seen noise and bumps, so an edge looks like the start of a bump. In practice it reports a phantom object in an empty room or an empty lane, even after the `noise` fix.
+The frame holds only noise and a step in the background level, 10 dB high, as when receiver gain changes or rain or ground clutter begins. Over 1,241 empty frames, the step makes the paper model report an object on 94% of them and the `noise` fix on 84%. CA-, GO- and OS-CFAR never do, and SO-CFAR does on 2%. The learned detector has only ever seen noise and bumps, so an edge looks like the start of a bump. In practice, this is a phantom object in an empty room or lane, even after the `noise` fix.
 
 ### B. A strong reflector in front hides a target behind it (accidental or planted, check 1)
 
-```text
-power
-  |   #
-  |   #   truck 5 m away, or a corner reflector,
-  |   #   36-44 dB stronger than the pedestrian
-  |   #
-  |   #                              /\   pedestrian at 25 m
-  |~~~#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~/  \~~~~~~~
-  +-------------------------------------------->  range
-  LEGO:  reads near -> far; the huge return disturbs its memory -> pedestrian missed
-  CFAR:  compares the pedestrian only with its neighbours        -> pedestrian found
-```
+![Radar-like frames: a reflector 44 dB stronger in front of the target hides it from RF-LEGO but not from CFAR; behind the target it does not](figures/b_reflector_in_front.svg)
 
-This is specific to the learned detector's one-way reading: a return *behind* the target never hides it. The same geometry is built into vital-sign sensing, where the skin or chest-wall return always sits in front of the breathing signal. Fairness note: CA- and GO-CFAR have their own weak spot when the strong object is *right next to* the target (2-10 dB).
+These are radar-like FMCW range profiles in dB: a 20 dB target and a reflector 44 dB stronger, such as a truck a few metres away or a corner reflector.
+- **In front** (top), the `noise` model misses the target on 32% of frames.
+- **Behind** (bottom), it misses on 0.1%, because it reads the profile near to far and a huge return disturbs its memory for everything after it.
+- **CFAR** compares the target only with its neighbours, so it misses none on either side.
+- **The paper recipe** misses every time on both sides, because one huge return squashes the whole frame when it is scaled by its loudest bin.
+
+The same geometry is built into vital-sign sensing, where the skin or chest-wall return always sits in front of the breathing signal. To be fair to RF-LEGO, CA- and GO-CFAR have their own weak spot when the strong object is right next to the target (2-10 dB stronger).
 
 ### C. A small crafted signal erases a target (malicious, checks 3 and 6)
 
-```text
-power
-  |                    /\                                  /\
-  |                   /  \       +  ~~~ crafted ~~~   =   /  \   (barely changed)
-  |~~~~~~~~~~~~~~~~~~/    \~~~       ~1% of target energy
-  +---------------------------->
-  LEGO:  target gone                     <- also works if the attacker only trained
-  CFAR:  target still found                 their own copies from the public code
-         (needs 4-8 dB more)
-```
+![A crafted change at -20 dB of the target's energy makes an unseen RF-LEGO copy miss the target, while every CFAR still finds it](figures/c_crafted_attack.svg)
 
-The attacker doesn't need the deployed weights: the code and training recipe are public, and the attack carries over between copies. Robust input scaling (`noise`) blocks most of it.
+The change, at -20 dB (1%) of the target's energy, was built on four copies trained from the public code and applied to a fifth, unseen copy. That copy loses the target, while every CFAR variant still finds it. The change does add a few false alarms elsewhere for CFAR. Over 251 targets, the same kind of change hides 25% of them from the unseen copy at the same energy, and at most 1.4% from any CFAR variant. The attacker doesn't need the deployed weights. Robust input scaling (`noise`) blocks most of this attack.
 
 ### D. A large, close object reported as several objects (accidental, check 4)
 
-```text
-power
-  |            ______________________________
-  |           /                              \      car or wall close by,
-  |~~~~~~~~~~/                                \~~~  covering 40-60 range bins
-  +------------------------------------------------>  range
-  LEGO:         ^         ^          ^       ^       4 "objects", or 1 at the wrong range
-  GO-CFAR:                  ^                        1 object
-```
+![A 60-bin object: the paper model reports several objects inside it, GO- and OS-CFAR report one](figures/d_wide_split.svg)
 
-This happens with no attacker at all on 83-100% of such frames. A tracker downstream would see phantom tracks or a wrong distance.
+The frame holds one object 60 bins wide at 25 dB, like a car or wall close to the sensor. Over 400 such frames, at the ±12 setting, the paper model splits the object into two or more reports on 71% and the `noise` fix on 84%. GO-CFAR splits 1% and OS-CFAR 4%, while SO-CFAR splits 63% and CA-CFAR misses it altogether. A tracker downstream would see phantom tracks or a wrong distance.
 
 ### E. A sharp peak is invisible (accidental, Step 2)
 
-```text
-power
-  |                  |        strong but narrow return (<= 9 bins), e.g. from a
-  |                  |        finer-resolution front end, or RF-LEGO's own FT module
-  |~~~~~~~~~~~~~~~~~|~~~~~~~~~~~~~~~~
-  +---------------------------------->  range
-  LEGO:                                 nothing (never saw narrow peaks in training)
-  CFAR:              ^                  found
-```
+![A 5-bin peak at 25 dB: both RF-LEGO models report nothing, every CFAR variant finds it](figures/e_narrow_missed.svg)
 
-Peak width in bins depends on the radar's resolution and on the processing before the detector, not on the object's size. RF-LEGO's own FT module is trained to output 1-bin peaks, so wiring it straight into the detector, as the plug-and-play claim suggests, would feed it exactly the shapes it misses.
+The frame holds one strong but narrow peak, 5 bins wide at 25 dB. Both RF-LEGO models miss it on all 400 frames, while CFAR finds it on 99-100%. Peak width in bins depends on the radar's resolution and on the processing before the detector, not on the object's size. RF-LEGO's own FT module is trained to output 1-bin peaks, so wiring it straight into the detector, as the plug-and-play claim suggests, would feed it exactly the shapes it misses.
 
 ## 6. Conclusion
 
@@ -175,8 +137,8 @@ It is better than CFAR in two places. Strong *neighbours* mask CA- and GO-CFAR e
 ### What it means in practice
 
 - **Car radar.** The bigger risk is accidental: guardrails, gain changes and large nearby vehicles can create phantom, split or misplaced tracks. Hiding a pedestrian behind a reflector needs something truck-sized and close. A crafted-signal attacker becomes plausible because the code is public, but whether such a signal can be sent over the air in sync with the radar is untested. Use the learned detector only behind a CFAR cross-check.
-- **Medical and vital-sign sensing.** This is probably the most exposed use, because a strong surface return always lies in front of the target signal (sketch B). It is untested here and should be validated on real recordings before anyone relies on it.
-- **Indoor occupancy and smart buildings.** Empty rooms with slow drift or wall clutter would show ghost occupants (sketch A).
+- **Medical and vital-sign sensing.** This is probably the most exposed use, because a strong surface return always lies in front of the target signal (figure B). It is untested here and should be validated on real recordings before anyone relies on it.
+- **Indoor occupancy and smart buildings.** Empty rooms with slow drift or wall clutter would show ghost occupants (figure A).
 - **Where it fits.** Compact, distant targets (a person or drone at long range), low clutter and no adversary. There its extra sensitivity pays off.
 - **Before deployment.** It needs:
   - clutter-aware training over the full power range, including edges, drift and strong in-front reflectors;
