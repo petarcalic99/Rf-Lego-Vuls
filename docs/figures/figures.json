@@ -1,0 +1,120 @@
+{
+  "A_step": {
+    "frame": 1065,
+    "step_bin": 93,
+    "snr_db": 10.0,
+    "n_frames": 2000,
+    "n_clean_frames": 1241,
+    "share_with_any_detection": {
+      "RF-LEGO, paper recipe": 0.9403706688154714,
+      "RF-LEGO, noise fix": 0.8356164383561644,
+      "CA-CFAR": 0.0,
+      "GO-CFAR": 0.0,
+      "SO-CFAR": 0.017727639000805803,
+      "OS-CFAR": 0.0
+    }
+  },
+  "B_reflector": {
+    "frames": {
+      "front": 1,
+      "behind": 2
+    },
+    "target_db": 20.0,
+    "excess_db": 44.0,
+    "n_frames": 2000,
+    "n_detected_without_reflector": 1969,
+    "miss_rate": {
+      "front": {
+        "RF-LEGO, paper recipe": 1.0,
+        "RF-LEGO, noise fix": 0.3199566160520607,
+        "CA-CFAR": 0.0,
+        "GO-CFAR": 0.0,
+        "SO-CFAR": 0.0,
+        "OS-CFAR": 0.0
+      },
+      "behind": {
+        "RF-LEGO, paper recipe": 1.0,
+        "RF-LEGO, noise fix": 0.0009551098376313627,
+        "CA-CFAR": 0.0,
+        "GO-CFAR": 0.0,
+        "SO-CFAR": 0.0,
+        "OS-CFAR": 0.0
+      }
+    }
+  },
+  "C_attack": {
+    "sample": 65,
+    "frame": 21,
+    "n_candidates": 2,
+    "target_snr_db": 32.39551598400205,
+    "delta_energy_re_target_db": -20.337965190788925,
+    "cfar_detections_away_from_target": {
+      "clean": {
+        "CA-CFAR": 1,
+        "GO-CFAR": 0,
+        "SO-CFAR": 0,
+        "OS-CFAR": 1
+      },
+      "attacked": {
+        "CA-CFAR": 3,
+        "GO-CFAR": 3,
+        "SO-CFAR": 4,
+        "OS-CFAR": 2
+      }
+    },
+    "flip_rate_at_1x": {
+      "RF-LEGO seed4": 0.250996015936255,
+      "CA-CFAR": 0.009389671361502348,
+      "GO-CFAR": 0.0,
+      "SO-CFAR": 0.013574660633484163,
+      "OS-CFAR": 0.00904977375565611
+    },
+    "n_eligible": {
+      "RF-LEGO seed4": 251,
+      "CA-CFAR": 213,
+      "GO-CFAR": 204,
+      "SO-CFAR": 221,
+      "OS-CFAR": 221
+    }
+  },
+  "D_wide": {
+    "frame": 4,
+    "width": 60,
+    "snr_db": 25.0,
+    "n_frames": 400,
+    "seed": 9000,
+    "tol": 12,
+    "split_share": {
+      "RF-LEGO, paper recipe": 0.7125,
+      "RF-LEGO, noise fix": 0.835,
+      "CA-CFAR": 0.0,
+      "GO-CFAR": 0.0125,
+      "SO-CFAR": 0.6275,
+      "OS-CFAR": 0.0425
+    },
+    "one_detection_share": {
+      "RF-LEGO, paper recipe": 0.2875,
+      "RF-LEGO, noise fix": 0.165,
+      "CA-CFAR": 0.0275,
+      "GO-CFAR": 0.9875,
+      "SO-CFAR": 0.3725,
+      "OS-CFAR": 0.9575
+    }
+  },
+  "E_narrow": {
+    "frame": 0,
+    "width": 5,
+    "snr_db": 25.0,
+    "n_frames": 400,
+    "seed": 9000,
+    "tol": 3,
+    "detection_rate": {
+      "RF-LEGO, paper recipe": 0.0,
+      "RF-LEGO, noise fix": 0.0,
+      "CA-CFAR": 1.0,
+      "GO-CFAR": 1.0,
+      "SO-CFAR": 0.985,
+      "OS-CFAR": 1.0
+    }
+  }
+}

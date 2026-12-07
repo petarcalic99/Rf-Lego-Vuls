@@ -9,6 +9,7 @@ dependencies = [
     "rflego @ git+https://github.com/aiot-lab/RF-LEGO@31aa2b22c86c90e08029338042e81ea010c32641",
     "torch>=2.2",
     "numpy>=1.24",
+    "matplotlib>=3.7",
 ]
 
 [project.optional-dependencies]
@@ -27,6 +28,7 @@ rflv-step4-margin = "rflvuls.step4_margin:main"
 rflv-step4-fixes = "rflvuls.step4_fixes:main"
 rflv-step4-transfer = "rflvuls.step4_transfer:main"
 rflv-step4-loc = "rflvuls.step4_loc:main"
+rflv-figures = "rflvuls.figures:main"
 
 [build-system]
 requires = ["hatchling"]
