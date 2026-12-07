@@ -2,6 +2,8 @@
 
 Robustness and security experiments on [RF-LEGO](https://github.com/aiot-lab/RF-LEGO) (MobiCom 2026). The research plan is in the research lab repository at `concepts/security/ai-wave-sensing-security/design/rf-lego-detector-peak-shape-plan.md`.
 
+**Start here:** [research summary](docs/research-summary.md), covering the context, the question, the experiments and the conclusions in one page.
+
 ## Current step: reproduction gate (Step 1)
 
 Before testing any weakness, we check that our own trained copy of the RF-LEGO Detector behaves like the paper's: it must detect more targets than classical CA-CFAR at the same false-alarm rate on the paper's synthetic data.
