@@ -37,13 +37,39 @@ We never changed the architecture, so we cannot say whether the model itself als
 
 ## Follow-up study: are these mistakes specific to this paper or systemic?
 
-This study looked at one paper. The next question is whether the same choices are common across learned radar detection:
+### Papers reviewed
 
-- **Literature review.** Survey learned detectors and CFAR replacements in radar and RF sensing papers. Record for each how it scales input (min-max, noise-level or none), what it trains on (synthetic peaks, clutter, empty scenes, recorded data), and whether it reports false alarms on empty or cluttered scenes, strong in-front returns, extended targets, or adversarial robustness.
-- **Industry review.** Check what deployed and open-source radar stacks do, such as automotive, mmWave sensing kits and open radar toolchains. Do they use learned detection at all, gate it with CFAR, or rely on CFAR alone?
-- **Targeted retests.** For a few representative open-source detectors, rerun the cheapest checks from this repository: empty frames with background structure, a strong return in front, and the attack margin against CFAR.
+We chose detectors that make the same decision as CFAR, are published at established radar, signal-processing or sensing venues, and differ in design. We also included RF-LEGO's own baseline and precursor.
 
-If most papers share min-max scaling and clean synthetic training, these weaknesses are systemic. If not, they are specific to RF-LEGO.
+| Paper | Why it is included | Input scaling | Training data |
+|---|---|---|---|
+| [CFARnet](https://arxiv.org/abs/2208.02474), Signal Processing 2024 ([code](https://github.com/wiesel-lab/cfarnet)) | reference work on keeping the false-alarm rate constant in a learned detector | none | synthetic, half of it noise only |
+| [Feintuch et al.](https://arxiv.org/abs/2210.12042), IEEE TAES 2023 | multi-target detection in heavy clutter, compared with CFAR | by clutter level | clutter and empty frames |
+| [RaDelft detector](https://arxiv.org/abs/2406.04723), IEEE TRS 2024 ([code](https://github.com/RaDelft/RaDelft-Dataset)) | learned detector on recorded road data, compared with CFAR | fixed constant | recorded |
+| [RadarHD](https://arxiv.org/abs/2206.09273), ICRA 2023 ([code](https://github.com/akarsh-prabhakara/RadarHD)) | replaces CFAR points with a learned map | **min-max on each frame** (log scale) | recorded |
+| [SLNet](https://www.usenix.org/system/files/nsdi23-yang-zheng.pdf), NSDI 2023 ([code](https://github.com/SLNetRelease/SLNetCode)) | learned spectrum clean-up, shares an author with RF-LEGO | **each spectrum by its own peak** | clean synthetic, never empty |
+| [CFARNet for rainbow-beam radar](https://arxiv.org/abs/2505.10150), IEEE/CIC ICCC 2025 ([code](https://github.com/SJTU-WirelessAI-Lab/CFARNet)) | replaces CFAR with a network, cited by RF-LEGO | fixed log | clean synthetic, never empty |
+| [Deep Radar Detector](https://arxiv.org/abs/1906.12187), IEEE RadarConf 2019 | early learned detector on raw radar data | not stated | calibration recordings |
+| [NeuroDet](https://arxiv.org/abs/2410.22774), 2024 preprint ([code](https://github.com/aiot-lab/NeuroDet)) | RF-LEGO's precursor | background subtraction | recorded |
+| [DL-CFAR](https://ieeexplore.ieee.org/document/8891420), IEEE VTC 2019 | RF-LEGO's learned baseline | not read yet (paywalled) | not read yet |
+
+### Conclusion so far
+
+- **Scaling each frame by its own values is not unique to RF-LEGO.** RadarHD and SLNet do it too, so an empty frame is stretched to full scale there as well. It is a choice rather than a necessity: at least five of the nine avoid it. We have only measured the harm on RF-LEGO.
+- **Training on clean data without empty frames also recurs**, in SLNet and the rainbow-beam CFARNet. CFARnet and Feintuch et al. show the alternative. A 2026 preprint by [Bauw](https://arxiv.org/abs/2602.09597) measures the cost: without empty profiles its detector does worse than CA-CFAR, with them it does better.
+
+### Next steps
+
+RF-LEGO has both weaknesses at once, so we will test detectors that have only one of them, using the checks in this repository (empty frames with background structure, a strong return in front, extended targets, attack margin against CFAR).
+
+| Test | What it isolates | Result to look for |
+|---|---|---|
+| RadarHD | per-frame scaling, with recorded training data | False alarms on empty frames and a cheap attack would show that scaling alone is harmful. |
+| Rainbow-beam CFARNet | clean training data, with fixed scaling | Ghosts and hidden targets would show that training data alone is harmful. |
+| CFARnet | neither | A steady false-alarm rate under gain steps and drift would show that empty frames are enough. Otherwise clutter is needed in training too. |
+| RF-LEGO retrained on upstream's newer generator | a noise-floor step in training | Fewer ghosts at gain steps would show that upstream's change helps. |
+
+If the first two fail in the same way as RF-LEGO, the weaknesses are systemic.
 
 ## Layout
 
